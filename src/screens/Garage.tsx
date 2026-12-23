@@ -9,6 +9,8 @@ import { gameById } from '../content/games';
 import { regions } from '../content/regions.data';
 import { route, ROUTE_TOTAL, whereOnRoute } from '../content/route';
 import { stickers, type StickerId } from '../content/stickers';
+import type { Postcard } from '../content/trip';
+import { PostcardArt } from '../art/Postcard';
 import { go } from '../nav';
 import { formatMiles, fuelLeft, useApp, type HistoryItem } from '../state/store';
 import { paintById, sign } from '../theme/colors';
@@ -37,6 +39,8 @@ export function Garage() {
   const plan = useApp((s) => s.plan);
   const left = useApp(fuelLeft);
   const units = useApp((s) => s.settings.units);
+  const postcards = useApp((s) => s.postcards);
+  const daily = useApp((s) => s.daily);
   const [open, setOpen] = useState<StickerId | null>(null);
   const heroH = insets.top + 300 * unit;
   const won = Object.keys(got).length;
@@ -52,7 +56,7 @@ export function Garage() {
             <>
               <ShopWall width={w} height={h} unit={shop.unit} floor={shop.floor} dark={ui.dark} />
               <Press onPress={() => go('EditRide', { id: 'me' })} accessibilityLabel="Change your ride" style={{ position: 'absolute', top: h - shop.car - 210 * shop.unit, alignSelf: 'center' }}>
-                <Vehicle ride={me.ride} paint={me.paint} size={210 * shop.unit} plate={plateFor(me.name)} alive />
+                <Vehicle ride={me.ride} paint={me.paint} top={me.top} size={210 * shop.unit} plate={plateFor(me.name)} alive />
               </Press>
               <View style={{ position: 'absolute', top: insets.top + 12, left: 18, right: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Txt v="hero" px={34 * unit} c="#FFF" style={{ flex: 1, top: 2 }} numberOfLines={1} accessibilityRole="header">{me.name || 'Your garage'}</Txt>
@@ -83,12 +87,22 @@ export function Garage() {
             <Tailgate got={got} width={width - 32} paint={me.paint} onOpen={setOpen} />
           </View>
 
+          {postcards.length > 0 && (
+            <View style={{ gap: 12 }}>
+              <Title text="Postcards" note={String(postcards.length)} />
+              <Shoebox cards={postcards} width={width - 32} />
+            </View>
+          )}
+
           <View style={{ gap: 12 }}>
             <Title text="So far" />
             <View style={{ backgroundColor: ui.card, borderRadius: 20, paddingHorizontal: 16 }}>
               <Line label="Rounds played" value={stats.rounds.toLocaleString('en-US')} />
               <Line label="Answers right" value={stats.answered ? `${stats.right} of ${stats.answered}` : 'None yet'} />
               <Line label="Best run in a row" value={String(stats.bestStreak)} />
+              {daily.best > 0 && <Line label="Best daily streak" value={`${daily.best} ${daily.best === 1 ? 'day' : 'days'}`} onPress={() => go('Setup', { game: 'daily' })} />}
+              {stats.visorBest > 0 && <Line label="Best Sun visor turn" value={`${stats.visorBest} ${stats.visorBest === 1 ? 'word' : 'words'}`} />}
+              {stats.trunkBest > 0 && <Line label="Fullest trunk" value={`${stats.trunkBest} ${stats.trunkBest === 1 ? 'thing' : 'things'}`} />}
               <Line label="Plates spotted" value={`${Object.keys(plates).length} of ${regions.length}`} onPress={() => go('Plates')} last />
             </View>
           </View>
@@ -113,6 +127,21 @@ export function Garage() {
         </View>
       </HeroPage>
       {open && <StickerSheet id={open} when={got[open]} onClose={() => setOpen(null)} />}
+    </View>
+  );
+}
+
+/** Every trip you finished, newest on top. */
+function Shoebox({ cards, width }: { cards: Postcard[]; width: number }) {
+  const { tablet } = useTheme();
+  const w = (width - (tablet ? 24 : 12)) / (tablet ? 3 : 2);
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+      {cards.map((c, i) => (
+        <Press key={c.id} onPress={() => go('Postcard', { id: c.id })} accessibilityLabel={`Trip to ${c.to}`} style={{ transform: [{ rotate: `${tilt[i % tilt.length] * 0.22}deg` }] }}>
+          <PostcardArt card={c} width={w} small />
+        </Press>
+      ))}
     </View>
   );
 }
@@ -186,7 +215,7 @@ function Route66({ miles, units, width }: { miles: number; units: 'mi' | 'km'; w
           })}
         </Svg>
         <View style={{ position: 'absolute', left: car.x - 24 * unit, top: car.y - 41 * unit }}>
-          <Vehicle ride={me.ride} paint={me.paint} size={48 * unit} plate=" " />
+          <Vehicle ride={me.ride} paint={me.paint} top={me.top} size={48 * unit} plate=" " />
         </View>
       </View>
       <View style={{ paddingHorizontal: 16, gap: 1 }}>
@@ -214,7 +243,7 @@ function Tailgate({ got, width, paint, onOpen }: { got: Partial<Record<StickerId
               const on = !!got[s.id];
               return (
                 <Press key={s.id} onPress={() => onOpen(s.id)} accessibilityLabel={`${s.name}. ${on ? 'Earned' : s.how}`} style={{ width: cell, height: cell * 1.02, alignItems: 'center', justifyContent: 'center' }}>
-                  <View style={{ transform: [{ rotate: on ? `${tilt[i]}deg` : '0deg' }] }}>
+                  <View style={{ transform: [{ rotate: on ? `${tilt[i % tilt.length]}deg` : '0deg' }] }}>
                     {on ? <StickerArt id={s.id} size={cell * 0.94} /> : <StickerArt id={s.id} size={cell * 0.8} locked />}
                   </View>
                 </Press>

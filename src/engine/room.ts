@@ -1,10 +1,11 @@
+import { isTopper } from '../art/Topper';
 import { rides, type RideId } from '../art/Vehicle';
 import type { GameId } from '../content/games';
 import type { RoomLink, RoomMessage, RoomPlayer, RoomState } from '../services/types';
 import type { Player } from '../state/store';
 import { paints } from '../theme/colors';
 import { cardFor, deal } from './cards';
-import { milesFor } from './scoring';
+import { judge, milesFor, nearest, steps } from './scoring';
 
 /** Seconds are generous because someone is always reading the question out to the driver. */
 export const LIMIT = 25_000;
@@ -28,6 +29,7 @@ export function cleanPlayer(p: Player): Player {
     name: String(p.name).replace(/\s+/g, ' ').trim().slice(0, 14) || 'Guest',
     ride: rides.some((r) => r.id === p.ride) ? (p.ride as RideId) : 'camper',
     paint: paints.some((x) => x.id === p.paint) ? p.paint : 'red',
+    top: isTopper(p.top) ? p.top : undefined,
   };
 }
 const seat = (p: Player, bot = false): RoomPlayer => ({ ...cleanPlayer(p), miles: 0, right: 0, streak: 0, best: 0, answered: false, ...(bot ? { bot } : null) });
@@ -70,7 +72,7 @@ export class RoomHost {
     const p = this.s.players.find((x) => x.id === id);
     if (this.s.phase !== 'ask' || !p || p.answered) return;
     const card = cardFor(this.s.qids[this.s.i], this.s.seed);
-    const choices = 'options' in card ? card.options.length : 2;
+    const choices = card.kind === 'number' ? steps(card) + 1 : 'options' in card ? card.options.length : 2;
     if (!Number.isInteger(pick) || pick < 0 || pick >= choices) return;
     // A phone may be a little behind, but it cannot have answered after we heard it.
     const elapsed = Date.now() - this.asked;
@@ -119,6 +121,11 @@ export class RoomHost {
     this.s.players.filter((p) => p.bot).forEach((p) => {
       const ms = 3_000 + Math.random() * 7_000;
       this.later(ms, () => {
+        if (card.kind === 'number') {
+          const all = steps(card);
+          const at = (card.answer - card.min) / (card.max - card.min) + (Math.random() - 0.5) * 0.44;
+          return this.answer(p.id, Math.round(Math.min(1, Math.max(0, at)) * all), ms);
+        }
         const n = 'options' in card ? card.options.length : 2;
         const right = 'correct' in card && Math.random() < 0.62;
         this.answer(p.id, right ? card.correct : Math.floor(Math.random() * n), ms);
@@ -130,17 +137,20 @@ export class RoomHost {
     if (this.s.phase !== 'ask') return;
     clearTimeout(this.limit);
     const card = cardFor(this.s.qids[this.s.i], this.s.seed);
+    const picks = Object.fromEntries(Object.entries(this.picks).map(([id, p]) => [id, p.pick]));
+    const close = card.kind === 'number' ? nearest(card, picks) : [];
+    const double = this.s.i + 1 === this.s.qids.length;
     this.s = {
       ...this.s,
       phase: 'reveal',
-      picks: Object.fromEntries(Object.entries(this.picks).map(([id, p]) => [id, p.pick])),
+      picks,
       players: this.s.players.map((p) => {
         const got = this.picks[p.id];
-        if (!('correct' in card)) return got ? { ...p, miles: p.miles + milesFor(card, { right: true, streak: 0 }) } : p;
-        const ok = got?.pick === card.correct;
+        if (card.kind === 'rather') return got ? { ...p, miles: p.miles + milesFor(card, { right: true, streak: 0 }) } : p;
+        const ok = !!judge(card, got?.pick);
         const streak = ok ? p.streak + 1 : 0;
         const speed = got ? 1 - got.ms / LIMIT : 0;
-        return { ...p, streak, best: Math.max(p.best, streak), right: p.right + (ok ? 1 : 0), miles: p.miles + milesFor(card, { right: ok, streak, speed }) };
+        return { ...p, streak, best: Math.max(p.best, streak), right: p.right + (ok ? 1 : 0), miles: p.miles + milesFor(card, { right: ok, streak, speed, double, pick: got?.pick, closest: close.includes(p.id) }) };
       }),
     };
     this.push();

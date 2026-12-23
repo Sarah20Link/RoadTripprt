@@ -13,6 +13,8 @@ const sources = {
   win: require('../../assets/sfx/win.wav'),
   sticker: require('../../assets/sfx/sticker.wav'),
   roll: require('../../assets/sfx/roll.wav'),
+  moo: require('../../assets/sfx/moo.wav'),
+  blow: require('../../assets/sfx/blow.wav'),
 } as const;
 
 export type Sound = keyof typeof sources;

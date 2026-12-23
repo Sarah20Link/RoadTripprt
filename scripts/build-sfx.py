@@ -46,4 +46,7 @@ save('tick', mix((0, tone(1500, .03, 'sine', .001, 120)), (0, noise(.02, 250, .8
 save('win', mix(*[(i * .1, tone(f, .5, 'bell', .002, 6)) for i, f in enumerate([523, 659, 784, 1047])], (.4, tone(1319, .7, 'bell', .002, 5, vol=.7))), .55)
 save('sticker', mix((0, noise(.12, 26, .5)), (.1, tone(880, .3, 'bell', .002, 10)), (.17, tone(1320, .4, 'bell', .002, 9))), .5)
 save('roll', mix(*[(i * .035, tone(900 + 30 * i, .02, 'sine', .001, 150, vol=.6)) for i in range(12)]), .25)
+# A cow, more or less: a horn that sags and closes its mouth.
+save('moo', mix((0, tone(172, .5, 'horn', .09, .8, -.1)), (.36, tone(158, .42, 'soft', .05, 3, -.22, vol=1.6))), .42)
+save('blow', mix((0, tone(110, .5, 'horn', .002, 7, -.55, vol=.8)), (0, noise(.5, 7, .5)), (.12, [v * .8 for v in noise(1.3, 2.4, .85)])), .6)
 print({f: os.path.getsize(os.path.join(OUT, f)) for f in sorted(os.listdir(OUT))})

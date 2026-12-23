@@ -132,7 +132,7 @@ export function Convoy({ players, moods, width, height, horizon, unit, pose = 'r
         <Animated.View style={sway}>
           {shown.map((p, i) => (
             <View key={p.id} style={{ position: 'absolute', left: width / 2 - size / 2 + (i - (shown.length - 1) / 2) * spread }}>
-              <Vehicle ride={p.ride} paint={p.paint} size={size} plate={plateFor(p.name)} mood={moods?.[p.id] ?? 'idle'} alive />
+              <Vehicle ride={p.ride} paint={p.paint} top={p.top} size={size} plate={plateFor(p.name)} mood={moods?.[p.id] ?? 'idle'} alive />
             </View>
           ))}
         </Animated.View>

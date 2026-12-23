@@ -23,13 +23,17 @@ const run = async (step) => {
       else if (op === 'finish') {
         // Answers whatever is on screen until the finish line shows.
         for (let n = 0; n < 60 && !(await page.getByText('Done', { exact: true }).count()); n++) {
-          for (const re of [/^I’m |^Ready to read/, /^Next question|^See the finish line|^Next up/, /^Got it$| got it$/, /^Skip/, /^Show answer/, /^[ABCD]\. /, /^True$/]) {
+          let hit = false;
+          for (const re of [/^I’m |^Ready to read/, /^Next question|^See the finish line|^Next up/, /^Got it$| got it$/, /^Nobody got it/, /^Skip/, /^Show answer|^Show the answer/, /^Lock /, /^[ABCD]\. /, /^True$/]) {
             const all = page.getByLabel(re).locator('visible=true');
             const c = await all.count();
             if (!c) continue;
             await all.nth(re.source.includes('ABCD') ? Math.floor(Math.random() * c) : c - 1).click({ timeout: 900 }).catch(() => {});
+            hit = true;
             break;
           }
+          // Would you rather has no fixed words on its two roads.
+          if (!hit) await page.mouse.click((step.w ?? 390) / 2, (step.h ?? 844) * 0.3);
           await page.waitForTimeout(420);
         }
       }

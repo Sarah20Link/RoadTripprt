@@ -2,7 +2,7 @@ import React from 'react';
 import Svg, { G, Path } from 'react-native-svg';
 import { scenePalette, type Biome, type Phase } from '../theme/time';
 import { propColors } from './Backdrop';
-import { Bush, Conifer, Cow, Fence, Palm, Rock, RoundTree, Saguaro, Tent, type PropColors } from './props';
+import { Bush, Conifer, Cow, Palm, Rock, RoundTree, Saguaro, type PropColors } from './props';
 
 /** All home-screen geometry is in a 390-wide space and scaled to the phone. */
 export const HORIZON = 268;
@@ -136,10 +136,6 @@ export const RoadMap = React.memo(function RoadMap({ width, unit, w, height, pha
         const at = [...sections].reverse().find((q) => q.from <= y - 30) ?? sections[0];
         return <Scenery key={`w${k}`} biome={at.biome} x={x} y={y} s={s} k={k} c={propColors(scenePalette(at.biome, phase), phase)} />;
       })}
-      {sections[0].biome === 'plains' && <Fence x={w - 104} y={352} s={0.9} w={105} c={propColors(pal, phase)} />}
-      {sections[0].biome === 'forest' && <Tent x={w - 60} y={372} s={1.1} c={propColors(pal, phase)} />}
-      {sections[0].biome === 'desert' && <Saguaro x={w - 48} y={378} s={1.1} c={propColors(pal, phase)} />}
-      {sections[0].biome === 'coast' && <Palm x={w - 50} y={378} s={1.05} c={propColors(pal, phase)} />}
     </Svg>
   );
 });

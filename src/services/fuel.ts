@@ -1,4 +1,4 @@
-import { go } from '../nav';
+import { go, nav, type Routes } from '../nav';
 import { fuelLeft, useApp } from '../state/store';
 
 /**
@@ -13,4 +13,9 @@ export function startRound(): boolean {
   }
   s.burnFuel();
   return true;
+}
+
+/** Another go at the same game with the same people, if there is fuel for it. */
+export function replay<K extends 'Round' | 'Visor' | 'Overheat' | 'Trunk'>(name: K, params: Routes[K]) {
+  if (startRound()) nav.reset({ index: 1, routes: [{ name: 'Tabs' }, { name, params }] } as never);
 }

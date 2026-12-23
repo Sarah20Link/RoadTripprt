@@ -3,12 +3,14 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { plateFor, Vehicle } from '../art/Vehicle';
+import { tripDay } from '../content/trip';
 import { go } from '../nav';
 import { useApp, type Player } from '../state/store';
 import { sign } from '../theme/colors';
 import { useTheme } from '../theme/ThemeProvider';
 import { Icon } from '../ui/Icon';
 import { Press } from '../ui/Press';
+import { SignBoard } from '../ui/SignBoard';
 import { TAB_H } from '../ui/TabBar';
 import { Txt } from '../ui/Txt';
 
@@ -20,6 +22,7 @@ export function Crew() {
   const crew = useApp((s) => s.crew);
   const riding = useApp((s) => s.riding);
   const driverId = useApp((s) => s.driverId);
+  const trip = useApp((s) => s.trip);
   const toggle = useApp((s) => s.toggleRiding);
   const night = phase === 'night' || phase === 'dusk';
   const tar = night ? '#262D31' : '#4C5458';
@@ -36,6 +39,16 @@ export function Crew() {
         <View style={{ paddingTop: insets.top + 18, paddingHorizontal: 18, paddingBottom: 18, gap: 4 }}>
           <Txt v="hero" px={38 * unit} c={paint} accessibilityRole="header">Your crew</Txt>
           <Txt v="body" c={night ? '#A9B4B1' : '#DCE0DC'}>Tick who’s in the car today. Tap a ride to change it.</Txt>
+          <Press onPress={() => go('Trip')} accessibilityLabel={trip ? `Trip to ${trip.to}, day ${tripDay(trip.startedAt)}. See the scoreboard` : 'Start a trip'} style={{ marginTop: 12, maxWidth: 560 }}>
+            <SignBoard color={sign.brown} edge={sign.brownDeep} inner={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Icon name="flag" size={34} color="#FFEFD2" />
+              <View style={{ flex: 1 }}>
+                <Txt v="heading" size={20} c="#FFF" numberOfLines={1}>{trip ? `Trip to ${trip.to}` : 'Going somewhere?'}</Txt>
+                <Txt v="small" c="#EBD9BF">{trip ? `Day ${tripDay(trip.startedAt)}. See who’s in front` : 'Start a trip and keep one score all the way there'}</Txt>
+              </View>
+              <Icon name="next" size={22} color="#FFEFD2" />
+            </SignBoard>
+          </Press>
         </View>
         <View style={{ height: rows * bayH + 10 }}>
           <Svg width={width} height={rows * bayH + 10} style={{ position: 'absolute' }}>
@@ -63,7 +76,7 @@ export function Crew() {
               <View key={p.id} style={pos}>
                 <Press onPress={() => go('EditRide', { id: p.id })} accessibilityLabel={`${p.name}. Change ride`} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 14 }}>
                   <View style={{ opacity: on ? 1 : 0.55 }}>
-                    <Vehicle ride={p.ride} paint={p.paint} size={132 * unit} plate={plateFor(p.name)} mood={on ? 'idle' : 'sleepy'} alive={on} />
+                    <Vehicle ride={p.ride} paint={p.paint} top={p.top} size={132 * unit} plate={plateFor(p.name)} mood={on ? 'idle' : 'sleepy'} alive={on} />
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: col - 24 }}>
                     {driverId === p.id && <Icon name="wheel" size={20} color={paint} />}

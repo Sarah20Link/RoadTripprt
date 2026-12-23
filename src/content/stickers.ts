@@ -1,4 +1,5 @@
 import type { Stats } from '../state/store';
+import { games } from './games';
 import { regions } from './regions.data';
 import { ROUTE_TOTAL } from './route';
 
@@ -8,6 +9,8 @@ type Earned = {
   stats: Stats;
   crew: unknown[];
   plates: Record<string, unknown>;
+  daily: { best: number };
+  postcards: unknown[];
 };
 
 export const stickers = [
@@ -27,6 +30,14 @@ export const stickers = [
   { id: 'thousand', name: 'Four digits', how: 'Earn 1,000 miles', test: (s: Earned) => s.miles >= 1000 },
   { id: 'allplates', name: 'Every last one', how: `Spot all ${regions.length} plates`, test: (s: Earned) => Object.keys(s.plates).length >= regions.length },
   { id: 'coast', name: 'Coast to coast', how: 'Reach Santa Monica', test: (s: Earned) => s.miles >= ROUTE_TOTAL },
+  { id: 'detour', name: 'Worth the detour', how: 'Take the daily detour 7 days in a row', test: (s: Earned) => s.daily.best >= 7 },
+  { id: 'signs', name: 'Top of the class', how: 'Get 25 road signs right', test: (s: Earned) => s.stats.signs >= 25 },
+  { id: 'ballpark', name: 'Bullseye', how: 'Hit a Ballpark number almost exactly', test: (s: Earned) => s.stats.bullseyes >= 1 },
+  { id: 'visor', name: 'Mind reader', how: 'Guess 8 words in one Sun visor turn', test: (s: Earned) => s.stats.visorBest >= 8 },
+  { id: 'trunk', name: 'Fully packed', how: 'Remember 10 things in Pack the trunk', test: (s: Earned) => s.stats.trunkBest >= 10 },
+  { id: 'cows', name: 'Cattle baron', how: 'Get a side to 100 in My cows', test: (s: Earned) => s.stats.cowWins >= 1 },
+  { id: 'tour', name: 'Full tour', how: 'Play every quiz, puzzle and party game', test: (s: Earned) => games.every((g) => g.kind === 'lookout' || g.id === 'daily' || (s.stats.byGame[g.id] ?? 0) > 0) },
+  { id: 'trip', name: 'We made it', how: 'Finish a trip', test: (s: Earned) => s.postcards.length >= 1 },
 ] as const;
 
 export type StickerId = (typeof stickers)[number]['id'];

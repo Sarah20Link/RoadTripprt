@@ -4,6 +4,8 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Easing, FadeIn, FadeInDown, FadeInUp, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming, ZoomIn, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { Motel } from '../../art/Motel';
+import { RoadSign } from '../../art/RoadSign';
+import type { RoadSignId } from '../../content/signs';
 import { regions } from '../../content/regions.data';
 import type { Card } from '../../engine/cards';
 import { sign } from '../../theme/colors';
@@ -154,6 +156,21 @@ export function ShapeSign({ code, unit }: { code: string; unit: number }) {
           <Path d={r.shape} fill="#1A1F1D" />
         </Svg>
       </SignBoard>
+    </Animated.View>
+  );
+}
+
+/** One real road sign on its post, as big as it fits. */
+export function SignPost({ id, unit }: { id: RoadSignId; unit: number }) {
+  return (
+    <Animated.View key={id} entering={FadeInUp.duration(320).easing(ease)} style={{ alignItems: 'center', paddingTop: 12 }}>
+      <View style={{ position: 'absolute', bottom: 8, width: 12 * unit, height: 120 * unit, backgroundColor: '#8B9694' }}><View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 4 * unit, backgroundColor: '#6C7674' }} /></View>
+      <View style={{ zIndex: 1 }}><RoadSign id={id} size={196 * unit} /></View>
+      <View style={{ zIndex: 1, marginTop: 2, backgroundColor: '#FFF', borderRadius: 11, padding: 3.5 }}>
+        <View style={{ borderWidth: 2.2, borderColor: '#1A1F1D', borderRadius: 8, paddingHorizontal: 14, paddingTop: 7, paddingBottom: 4 }}>
+          <Txt v="heading" px={20 * unit} c="#1A1F1D" center accessibilityRole="header">What does it mean?</Txt>
+        </View>
+      </View>
     </Animated.View>
   );
 }

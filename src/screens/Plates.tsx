@@ -84,7 +84,7 @@ export function Plates() {
             const on = who === p.id;
             return (
               <Press key={p.id} onPress={() => setWho(p.id)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${p.name} spotted ${n}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 48, borderRadius: 14, paddingLeft: 5, paddingRight: 13, backgroundColor: ui.card, borderWidth: 3, borderColor: on ? paintById(p.paint).base : 'transparent' }}>
-                <Vehicle ride={p.ride} paint={p.paint} size={38} plate=" " shadow={false} />
+                <Vehicle ride={p.ride} paint={p.paint} top={p.top} size={38} plate=" " shadow={false} />
                 <Txt v="label" size={15.5}>{p.name}</Txt>
                 <Txt v="label" size={15.5} soft>{n}</Txt>
               </Press>

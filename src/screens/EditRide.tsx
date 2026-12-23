@@ -3,7 +3,8 @@ import React, { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import Animated, { Easing, SlideInLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Ellipse, Path, Rect } from 'react-native-svg';
+import Svg, { Ellipse, G, Path, Rect } from 'react-native-svg';
+import { isTopper, Topper, toppers, type TopperId } from '../art/Topper';
 import { plateFor, rides, Vehicle, type RideId } from '../art/Vehicle';
 import { back, type Routes } from '../nav';
 import { useApp } from '../state/store';
@@ -28,14 +29,16 @@ export function EditRide({ route }: NativeStackScreenProps<Routes, 'EditRide'>) 
   const [name, setName] = useState(old?.name ?? '');
   const [ride, setRide] = useState<RideId>(old?.ride ?? pickOne(rides.filter((r) => !taken.has(r.id)).length ? rides.filter((r) => !taken.has(r.id)) : rides).id);
   const [paint, setPaint] = useState<PaintId>(old?.paint ?? pickOne(paints).id);
+  const [top, setTop] = useState<TopperId | undefined>(isTopper(old?.top) ? old.top : undefined);
+  const [kid, setKid] = useState(!!old?.kid);
   const [removing, setRemoving] = useState(false);
 
   const save = () => {
     const clean = name.trim().slice(0, 14);
     if (!clean) return;
-    if (id === 'me') s.setMe({ name: clean, ride, paint });
-    else if (old) s.updateCrew(id, { name: clean, ride, paint });
-    else s.addCrew({ name: clean, ride, paint });
+    if (id === 'me') s.setMe({ name: clean, ride, paint, top, kid });
+    else if (old) s.updateCrew(id, { name: clean, ride, paint, top, kid });
+    else s.addCrew({ name: clean, ride, paint, top, kid });
     back();
   };
 
@@ -45,10 +48,15 @@ export function EditRide({ route }: NativeStackScreenProps<Routes, 'EditRide'>) 
         name={name}
         ride={ride}
         paint={paint}
+        top={top}
+        onTop={setTop}
+        kid={kid}
+        onKid={setKid}
         onName={setName}
         onRide={setRide}
         onPaint={setPaint}
         title={id === 'me' ? 'Your ride' : isNew ? 'New friend' : 'Change ride'}
+        turnLabel={id === 'me' ? 'Questions on your turn' : 'Questions on their turn'}
         nameLabel={isNew && id !== 'me' ? 'What’s their name?' : 'Name'}
         footer={<Button label={isNew ? 'Add to crew' : 'Save'} disabled={!name.trim()} onPress={save} sound="honk" />}
         onBack={back}
@@ -66,15 +74,21 @@ type ShopProps = {
   onName: (s: string) => void;
   onRide: (r: RideId) => void;
   onPaint: (p: PaintId) => void;
+  top?: TopperId;
+  /** Leave out to hide the roof shelf, for people who have not earned anything yet. */
+  onTop?: (t: TopperId | undefined) => void;
+  kid?: boolean;
+  onKid?: (on: boolean) => void;
   title: string;
   nameLabel: string;
+  turnLabel?: string;
   footer: React.ReactNode;
   onBack?: () => void;
   right?: React.ReactNode;
 };
 
 /** The paint shop: roller door behind, car on the turntable, name straight onto the plate. */
-export function PaintShop({ name, ride, paint, onName, onRide, onPaint, title, nameLabel, footer, onBack, right }: ShopProps) {
+export function PaintShop({ name, ride, paint, top, onTop, kid, onKid, onName, onRide, onPaint, title, nameLabel, turnLabel, footer, onBack, right }: ShopProps) {
   const insets = useSafeAreaInsets();
   const { ui, unit, page, tablet, text } = useTheme();
   const heroH = insets.top + 296 * unit;
@@ -89,7 +103,7 @@ export function PaintShop({ name, ride, paint, onName, onRide, onPaint, title, n
           <>
             <ShopWall width={w} height={h} unit={shop.unit} floor={shop.floor} dark={ui.dark} />
             <Animated.View key={ride} entering={SlideInLeft.duration(420).easing(Easing.bezier(0.22, 1, 0.36, 1))} style={{ position: 'absolute', bottom: shop.car, alignSelf: 'center' }}>
-              <Vehicle ride={ride} paint={paint} size={210 * shop.unit} plate={plateFor(name)} alive />
+              <Vehicle ride={ride} paint={paint} top={top} size={210 * shop.unit} plate={plateFor(name)} alive />
             </Animated.View>
           </>
         );
@@ -140,8 +154,55 @@ export function PaintShop({ name, ride, paint, onName, onRide, onPaint, title, n
               ))}
             </View>
           </View>
+          {onTop && <Roof ride={ride} paint={paint} top={top} cell={cell} onTop={onTop} />}
+          {onKid && (
+            <View style={{ gap: 8 }}>
+              <Txt v="heading" size={18}>{turnLabel}</Txt>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {[{ on: false, title: 'Everyone’s', line: 'The usual mix' }, { on: true, title: 'Little kids', line: 'Easier, about 4 to 8' }].map((o) => (
+                  <Press key={o.title} sound="tick" onPress={() => onKid(o.on)} accessibilityRole="radio" accessibilityState={{ checked: !!kid === o.on }} accessibilityLabel={`${o.title}. ${o.line}`} style={{ flex: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: ui.card, borderWidth: 3, borderColor: !!kid === o.on ? ui.ink : 'transparent' }}>
+                    <Txt v="label" size={17}>{o.title}</Txt>
+                    <Txt v="small" soft>{o.line}</Txt>
+                  </Press>
+                ))}
+              </View>
+            </View>
+          )}
         </View>
     </HeroPage>
+  );
+}
+
+/** What goes on the roof. Everything is earned with bumper stickers. */
+function Roof({ ride, paint, top, cell, onTop }: { ride: RideId; paint: PaintId; top?: TopperId; cell: number; onTop: (t: TopperId | undefined) => void }) {
+  const { ui, unit } = useTheme();
+  const won = useApp((s) => Object.keys(s.stickers).length);
+  const next = toppers.find((t) => t.need > won);
+  return (
+    <View style={{ gap: 8 }}>
+      <Txt v="heading" size={18}>On the roof</Txt>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {[undefined, ...toppers].map((t) => {
+          const on = top === t?.id;
+          const locked = !!t && t.need > won;
+          return (
+            <Press key={t?.id ?? 'none'} sound="tick" disabled={locked} onPress={() => onTop(t?.id)} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: locked }} accessibilityLabel={t ? (locked ? `${t.name}. Needs ${t.need} stickers` : t.name) : 'Nothing'} style={{ width: cell, alignItems: 'center', borderRadius: 16, paddingTop: 7, paddingBottom: 7, backgroundColor: ui.card, borderWidth: 3, borderColor: on ? ui.ink : 'transparent', gap: 3 }}>
+              {t ? (
+                <Svg width={62 * unit} height={42 * unit} viewBox="-31 -32 62 42" opacity={locked ? 0.28 : 1}><G transform="translate(0 6)"><Topper id={t.id} x={0} y={0} /></G></Svg>
+              ) : (
+                <View style={{ height: 42 * unit, justifyContent: 'center' }}><Vehicle ride={ride} paint={paint} size={44 * unit} plate=" " shadow={false} /></View>
+              )}
+              {locked ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}><Icon name="lock" size={13} color={ui.faint} stroke={3} /><Txt v="tiny" size={12.5} soft>{t.need}</Txt></View>
+              ) : (
+                <Txt v="tiny" size={12.5} soft numberOfLines={1}>{t?.name ?? 'Nothing'}</Txt>
+              )}
+            </Press>
+          );
+        })}
+      </View>
+      {next && <Txt v="small" soft>{`${next.need - won} more bumper ${next.need - won === 1 ? 'sticker' : 'stickers'} until the ${next.name.toLowerCase()}.`}</Txt>}
+    </View>
   );
 }
 

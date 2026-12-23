@@ -26,7 +26,7 @@ export function RatherBoard({ id, a, b, votes, players, onPick, done }: { id: st
               .filter((p) => votes[p.id] === side)
               .map((p) => (
                 <Animated.View key={p.id} entering={ZoomIn.duration(220)} style={{ marginHorizontal: players.length > 5 ? -8 : -2 }}>
-                  <Vehicle ride={p.ride} paint={p.paint} size={60 * unit} plate={plateFor(p.name)} mood={done ? (lead === side ? 'happy' : 'idle') : 'idle'} />
+                  <Vehicle ride={p.ride} paint={p.paint} top={p.top} size={60 * unit} plate={plateFor(p.name)} mood={done ? (lead === side ? 'happy' : 'idle') : 'idle'} />
                 </Animated.View>
               ))}
           </View>

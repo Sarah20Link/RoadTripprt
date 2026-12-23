@@ -8,9 +8,10 @@ import { GameSign } from '../art/GameSign';
 import { plateFor, Vehicle } from '../art/Vehicle';
 import { gameById, type PlayMode } from '../content/games';
 import { topics as allTopics } from '../content/trivia';
+import { decks } from '../content/visor';
 import { back, go, type Routes } from '../nav';
 import { startRound } from '../services/fuel';
-import { everyone, fuelLeft, useApp } from '../state/store';
+import { everyone, fuelLeft, today, useApp } from '../state/store';
 import { sign } from '../theme/colors';
 import { useTheme } from '../theme/ThemeProvider';
 import { scenePalette } from '../theme/time';
@@ -19,6 +20,7 @@ import { Button, RoundButton } from '../ui/Button';
 import { Icon, type IconName } from '../ui/Icon';
 import { Press } from '../ui/Press';
 import { Txt } from '../ui/Txt';
+import { Week } from '../ui/Week';
 
 type How = 'solo' | 'one' | 'room';
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
@@ -34,26 +36,34 @@ export function Setup({ route }: NativeStackScreenProps<Routes, 'Setup'>) {
   const toggleRiding = useApp((s) => s.toggleRiding);
   const setApp = useApp((s) => s.set);
   const left = useApp(fuelLeft);
+  const doneToday = useApp((s) => s.daily.last === today());
 
   const people = everyone({ me, crew }).filter((p) => p.id === 'me' || riding.includes(p.id));
   const canSolo = g.modes.includes('solo');
   const canRoom = g.modes.includes('room');
-  const [how, setHow] = useState<How>(route.params.how ?? (people.length > 1 ? 'one' : canSolo ? 'solo' : 'one'));
+  const [how, setHow] = useState<How>(g.id === 'daily' ? 'solo' : route.params.how ?? (people.length > 1 ? 'one' : canSolo ? 'solo' : 'one'));
   const [style, setStyle] = useState<Extract<PlayMode, 'pass' | 'reader'>>('pass');
   const [topics, setTopics] = useState<string[]>([]);
-  const hasTopics = g.id === 'trivia' || g.id === 'mix';
+  const daily = g.id === 'daily';
+  const party = g.kind === 'party';
+  const topicList: readonly { id: string; name: string }[] = g.id === 'visor' ? decks : g.id === 'trivia' || g.id === 'mix' ? allTopics : [];
   const canRead = g.modes.includes('reader');
-  const perPlayer = how === 'one' && style === 'pass' && g.id !== 'rather';
-  const lengths = perPlayer ? [3, 5, 8] : [5, 10, 15];
-  const [len, setLen] = useState(1);
+  const perPlayer = how === 'one' && style === 'pass' && g.id !== 'rather' && g.id !== 'ballpark' && !party;
+  const lengths = g.id === 'visor' ? [1, 2, 3] : perPlayer || g.id === 'overheat' ? [3, 5, 8] : [5, 10, 15];
+  const hasLengths = !daily && g.id !== 'trunk';
+  const lengthTitle = g.id === 'visor' ? 'Turns each' : g.id === 'overheat' ? 'Rounds' : perPlayer ? 'Questions each' : 'Questions';
+  const [len, setLen] = useState(g.id === 'visor' ? 0 : 1);
   const alone = how === 'one' && people.length < 2;
 
   const start = () => {
     const count = lengths[len];
+    if (daily) return go('Round', { game: 'daily', mode: 'solo', count: 5, topics: [], players: ['me'], driverId: null });
     if (how === 'room') return go('Room', { role: 'host', game: g.id, count, topics });
     if (!startRound()) return;
+    const ids = how === 'solo' ? ['me'] : people.map((p) => p.id);
+    if (party) return go(({ visor: 'Visor', overheat: 'Overheat', trunk: 'Trunk' } as const)[g.id as 'visor'], { players: ids, driverId: how === 'one' ? driverId : null, count, topics });
     const mode: PlayMode = how === 'solo' ? 'solo' : g.id === 'rather' ? 'pass' : canRead ? style : 'pass';
-    go('Round', { game: g.id, mode, count, topics, players: how === 'solo' ? ['me'] : people.map((p) => p.id), driverId: how === 'one' ? driverId : null });
+    go('Round', { game: g.id, mode, count, topics, players: ids, driverId: how === 'one' ? driverId : null });
   };
 
   const options: { id: How; label: string; icon: IconName; show: boolean }[] = [
@@ -63,7 +73,7 @@ export function Setup({ route }: NativeStackScreenProps<Routes, 'Setup'>) {
   ];
   const howLine: Record<How, string> = {
     solo: 'You against the road.',
-    one: g.id === 'rather' ? 'Everyone calls out, one person taps.' : `The whole car plays on this ${device}.`,
+    one: g.id === 'ballpark' ? 'Everyone guesses the same number. Closest gets extra.' : g.id === 'overheat' ? `One ${device} in the middle, the whole car plays.` : g.id === 'rather' ? 'Everyone calls out, one person taps.' : `The whole car plays on this ${device}.`,
     room: 'Everyone answers on their own screen at the same time.',
   };
 
@@ -92,8 +102,9 @@ export function Setup({ route }: NativeStackScreenProps<Routes, 'Setup'>) {
       footer={
         <Button
           sound="honk"
-          label={alone ? 'Add a friend first' : how === 'room' ? 'Open a game' : 'Start the engine'}
-          note={how === 'room' ? 'You get a code to share' : left === Infinity ? 'Unlimited rounds' : left === 0 ? 'Your tank is empty' : `Uses 1 of ${left} ${left === 1 ? 'round' : 'rounds'} left today`}
+          disabled={daily && doneToday}
+          label={daily ? (doneToday ? 'Done for today' : 'Take the detour') : alone ? 'Add a friend first' : how === 'room' ? 'Open a game' : 'Start the engine'}
+          note={daily ? (doneToday ? 'A new one at midnight' : 'Always free') : how === 'room' ? 'You get a code to share' : left === Infinity ? 'Unlimited rounds' : left === 0 ? 'Your tank is empty' : `Uses 1 of ${left} ${left === 1 ? 'round' : 'rounds'} left today`}
           onPress={alone ? () => go('EditRide', { id: 'new' }) : start}
         />
       }
@@ -105,7 +116,9 @@ export function Setup({ route }: NativeStackScreenProps<Routes, 'Setup'>) {
             <Txt v="body" soft>{g.how}</Txt>
           </View>
 
-          <View style={{ gap: 10 }}>
+          {daily && <Week />}
+
+          {!daily && options.filter((o) => o.show).length > 1 && <View style={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {options.filter((o) => o.show).map((o) => {
                 const on = how === o.id;
@@ -120,7 +133,7 @@ export function Setup({ route }: NativeStackScreenProps<Routes, 'Setup'>) {
               })}
             </View>
             <Txt v="small" soft center>{howLine[how]}</Txt>
-          </View>
+          </View>}
 
           {how === 'one' && (
             <Animated.View entering={FadeInDown.duration(260)} style={{ gap: 22 }}>
@@ -131,7 +144,7 @@ export function Setup({ route }: NativeStackScreenProps<Routes, 'Setup'>) {
                     const on = p.id === 'me' || riding.includes(p.id);
                     return (
                       <Press key={p.id} disabled={p.id === 'me'} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={p.name} onPress={() => toggleRiding(p.id)} style={{ width: (width - 32 - 24) / 4, borderRadius: 16, backgroundColor: ui.card, alignItems: 'center', paddingTop: 6, paddingBottom: 8, opacity: on ? 1 : 0.42 }}>
-                        <Vehicle ride={p.ride} paint={p.paint} plate={plateFor(p.name)} size={62 * Math.min(unit, 1.25)} mood={on ? 'idle' : 'sleepy'} />
+                        <Vehicle ride={p.ride} paint={p.paint} top={p.top} plate={plateFor(p.name)} size={62 * Math.min(unit, 1.25)} mood={on ? 'idle' : 'sleepy'} />
                         <Txt v="tiny" size={13.5} numberOfLines={1}>{p.name}</Txt>
                       </Press>
                     );
@@ -152,7 +165,7 @@ export function Setup({ route }: NativeStackScreenProps<Routes, 'Setup'>) {
                     <Chip on={!driverId || !people.some((p) => p.id === driverId)} label="We’re parked" onPress={() => setApp({ driverId: null })} />
                     {people.map((p) => <Chip key={p.id} on={driverId === p.id} icon="wheel" label={p.name} onPress={() => setApp({ driverId: p.id })} />)}
                   </View>
-                  {driverId && people.some((p) => p.id === driverId) && <Txt v="small" soft>The {device} never goes to the driver. A passenger reads the question out and taps the answer.</Txt>}
+                  {driverId && people.some((p) => p.id === driverId) && <Txt v="small" soft>{party ? `The ${device} never goes to the driver. They play out loud and a passenger does the tapping.` : `The ${device} never goes to the driver. A passenger reads the question out and taps the answer.`}</Txt>}
                 </View>
               )}
 
@@ -168,26 +181,26 @@ export function Setup({ route }: NativeStackScreenProps<Routes, 'Setup'>) {
             </Animated.View>
           )}
 
-          {hasTopics && (
+          {topicList.length > 0 && (
             <View style={{ gap: 10 }}>
-              <Row title="Topics" />
+              <Row title={g.id === 'visor' ? 'Words' : 'Topics'} />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 <Chip on={topics.length === 0} label="Everything" onPress={() => setTopics([])} />
-                {allTopics.map((t) => <Chip key={t.id} on={topics.includes(t.id)} label={t.name} onPress={() => setTopics((x) => (x.includes(t.id) ? x.filter((y) => y !== t.id) : [...x, t.id]))} />)}
+                {topicList.map((t) => <Chip key={t.id} on={topics.includes(t.id)} label={t.name} onPress={() => setTopics((x) => (x.includes(t.id) ? x.filter((y) => y !== t.id) : [...x, t.id]))} />)}
               </View>
             </View>
           )}
 
-          <View style={{ gap: 10 }}>
-            <Row title={perPlayer ? 'Questions each' : 'Questions'} />
+          {hasLengths && <View style={{ gap: 10 }}>
+            <Row title={lengthTitle} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {lengths.map((n, i) => (
-                <Press key={i} accessibilityRole="radio" accessibilityState={{ checked: len === i }} accessibilityLabel={`${n} questions`} onPress={() => setLen(i)} style={{ flex: 1, height: 58, borderRadius: 14, backgroundColor: len === i ? ui.ink : ui.card, alignItems: 'center', justifyContent: 'center' }}>
+                <Press key={i} accessibilityRole="radio" accessibilityState={{ checked: len === i }} accessibilityLabel={`${lengthTitle}: ${n}`} onPress={() => setLen(i)} style={{ flex: 1, height: 58, borderRadius: 14, backgroundColor: len === i ? ui.ink : ui.card, alignItems: 'center', justifyContent: 'center' }}>
                   <Txt v="title" size={24} c={len === i ? ui.bg : ui.ink} style={{ top: 2 }}>{n}</Txt>
                 </Press>
               ))}
             </View>
-          </View>
+          </View>}
         </View>
     </HeroPage>
   );

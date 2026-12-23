@@ -8,16 +8,18 @@ import { StickerArt } from '../../art/Sticker';
 import { plateFor, Vehicle } from '../../art/Vehicle';
 import { gameById, type GameId, type PlayMode } from '../../content/games';
 import { stickers, type StickerId } from '../../content/stickers';
-import { go, home, nav, type Routes } from '../../nav';
+import { go, home, type Routes } from '../../nav';
 import { ads } from '../../services';
 import { play } from '../../services/feel';
-import { startRound } from '../../services/fuel';
+import { replay } from '../../services/fuel';
 import { formatMiles, useApp, type Player } from '../../state/store';
 import { useTheme } from '../../theme/ThemeProvider';
 import { scenePalette } from '../../theme/time';
 import { Button } from '../../ui/Button';
 import { Odometer } from '../../ui/Odometer';
 import { Txt } from '../../ui/Txt';
+import { Week } from '../../ui/Week';
+import { TripStanding } from '../Trip';
 
 export type Tally = {
   miles: Record<string, number>;
@@ -26,14 +28,18 @@ export type Tally = {
   best: number;
   answered: number;
   noHintRiddles: number;
+  signs: number;
+  bullseyes: number;
+  visorBest?: number;
+  trunkBest?: number;
 };
 
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
 
-type Props = { game: GameId; mode: PlayMode; players: Player[]; tally: Tally; qids: string[]; params?: Routes['Round']; meId?: string; onAgain?: () => void; onHome?: () => void; againLabel?: string; /** The host's pass keeps ads away for everyone. */ skipAds?: boolean };
+type Props = { game: GameId; mode: PlayMode; players: Player[]; tally: Tally; qids: string[]; params?: Routes['Round']; meId?: string; onAgain?: () => void; onHome?: () => void; againLabel?: string; /** The host's pass keeps ads away for everyone. */ skipAds?: boolean; /** For games without questions to count. */ headline?: string; note?: string };
 
 /** The finish line. Everyone rolls up their own lane as far as their miles took them. */
-export function Results({ game, mode, players, tally, qids, params, meId = 'me', onAgain, onHome, againLabel = 'Play again', skipAds }: Props) {
+export function Results({ game, mode, players, tally, qids, params, meId = 'me', onAgain, onHome, againLabel = 'Play again', skipAds, headline: said, note }: Props) {
   const insets = useSafeAreaInsets();
   const { ui, unit, full, width, phase, col, tablet } = useTheme();
   const units = useApp((s) => s.settings.units);
@@ -61,13 +67,17 @@ export function Results({ game, mode, players, tally, qids, params, meId = 'me',
       right: rights,
       bestStreak: scored ? tally.best : 0,
       noHintRiddles: tally.noHintRiddles,
+      signs: tally.signs,
+      bullseyes: tally.bullseyes,
+      visorBest: tally.visorBest,
+      trunkBest: tally.trunkBest,
       perfect: scored && qids.length >= 5 && solo && tally.right[players[0].id] === qids.length,
-      players: players.map((p) => ({ name: p.name, miles: tally.miles[p.id] })),
+      players: players.map((p) => ({ id: p.id === meId ? 'me' : p.id, name: p.name, miles: tally.miles[p.id], right: tally.right[p.id] ?? 0 })),
       qids,
     });
     play('win');
     if (got.length) setTimeout(() => { setFresh(got); play('sticker'); }, 900);
-  }, [game, mine, mode, players, qids, rights, solo, tally]);
+  }, [game, meId, mine, mode, players, qids, rights, solo, tally]);
 
   const leave = async (then: () => void) => {
     if (!skipAds) await ads.interstitial('round_end');
@@ -76,12 +86,12 @@ export function Results({ game, mode, players, tally, qids, params, meId = 'me',
   const again = () =>
     leave(() => {
       if (onAgain) return onAgain();
-      if (params && startRound()) nav.reset({ index: 1, routes: [{ name: 'Tabs' }, { name: 'Round', params }] } as never);
+      if (params) replay('Round', params);
     });
 
-  const headline = solo
+  const headline = said ?? (solo
     ? tally.answered === 0 ? 'Round over' : tally.right[players[0].id] === qids.length ? 'Not one wrong turn' : `${tally.right[players[0].id]} of ${qids.length} right`
-    : game === 'rather' ? 'Friendships intact' : top === 0 ? 'Nobody left the start' : tie ? 'Dead heat' : `${ranked[0].name} ${ranked[0].id === 'me' && ranked[0].name === 'You' ? 'win' : 'wins'}`;
+    : game === 'rather' ? 'Friendships intact' : top === 0 ? 'Nobody left the start' : tie ? 'Dead heat' : `${ranked[0].name} ${ranked[0].id === 'me' && ranked[0].name === 'You' ? 'win' : 'wins'}`);
   const laneH = 300 * unit;
 
   return (
@@ -104,9 +114,12 @@ export function Results({ game, mode, players, tally, qids, params, meId = 'me',
             <Odometer value={units === 'km' ? total * 1.609344 : total} size={25} />
             <View style={{ flex: 1 }}>
               <Txt v="label" size={19}>{mine > 0 ? `+${formatMiles(mine, units, true)}` : 'No miles this time'}</Txt>
-              <Txt v="small" soft>{mode === 'pass' || mode === 'reader' ? 'The top score goes on your clock' : tally.best >= 3 ? `Best run: ${tally.best} in a row` : 'On your clock'}</Txt>
+              <Txt v="small" soft>{note ?? (mode === 'pass' || mode === 'reader' ? 'The top score goes on your clock' : tally.best >= 3 ? `Best run: ${tally.best} in a row` : 'On your clock')}</Txt>
             </View>
           </Animated.View>
+
+          {game === 'daily' && <Week />}
+          <TripStanding />
 
           {fresh.length > 0 && (
             <Animated.View entering={ZoomIn.duration(300).easing(ease)} style={{ backgroundColor: ui.card, borderRadius: 20, padding: 14, gap: 8 }}>
@@ -142,8 +155,8 @@ export function Results({ game, mode, players, tally, qids, params, meId = 'me',
       </ScrollView>
       <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 14), borderTopWidth: 1, borderColor: ui.line }}>
         <View style={{ ...col, width: width - 32, flexDirection: 'row', gap: 10 }}>
-          <Button tone="white" label="Done" onPress={() => leave(onHome ?? home)} style={{ flex: 1 }} />
-          <Button label={againLabel} sound="honk" onPress={again} style={{ flex: 1 }} />
+          <Button tone={game === 'daily' ? 'yellow' : 'white'} label={game === 'daily' ? 'Back to the road' : 'Done'} onPress={() => leave(onHome ?? home)} style={{ flex: 1 }} />
+          {game !== 'daily' && <Button label={againLabel} sound="honk" onPress={again} style={{ flex: 1 }} />}
         </View>
       </View>
     </View>
@@ -199,7 +212,7 @@ function Racer({ player, miles, share, x, lane, size, height, solo }: { player: 
       <View style={{ backgroundColor: '#FFF', borderRadius: 9, paddingHorizontal: 9, paddingTop: 4, paddingBottom: 1, marginBottom: 0, alignItems: 'center' }}>
         <Txt v="label" size={16} c="#1A1F1D">{formatMiles(miles, units)}</Txt>
       </View>
-      <Vehicle ride={player.ride} paint={player.paint} plate={plateFor(player.name)} size={size} mood={solo ? (miles > 0 ? 'happy' : 'sad') : share === 1 ? 'happy' : 'idle'} />
+      <Vehicle ride={player.ride} paint={player.paint} top={player.top} plate={plateFor(player.name)} size={size} mood={solo ? (miles > 0 ? 'happy' : 'sad') : share === 1 ? 'happy' : 'idle'} />
       {!solo && lane > 74 && <Txt v="tiny" size={14} c="#FFF" numberOfLines={1} style={{ marginTop: -2 }}>{player.name}</Txt>}
     </Animated.View>
   );

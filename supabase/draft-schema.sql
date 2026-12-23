@@ -6,6 +6,7 @@ create table public.profiles (
   name text not null default '' check (char_length(name) <= 14),
   ride text not null default 'camper',
   paint text not null default 'red',
+  topper text,
   miles bigint not null default 0 check (miles >= 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -18,6 +19,8 @@ create table public.crew (
   name text not null check (char_length(name) between 1 and 14),
   ride text not null,
   paint text not null,
+  topper text,
+  kid boolean not null default false,
   created_at timestamptz not null default now()
 );
 create index crew_owner_idx on public.crew (owner_id);
@@ -50,6 +53,27 @@ create table public.plates (
   primary key (owner_id, code)
 );
 
+-- Finished trips. riders holds each person's name, car, miles and award as they were on arrival.
+create table public.postcards (
+  id uuid primary key,
+  owner_id uuid not null references public.profiles (id) on delete cascade,
+  destination text not null check (char_length(destination) between 1 and 22),
+  scene text not null check (scene in ('plains', 'desert', 'forest', 'coast')),
+  riders jsonb not null,
+  rounds integer not null default 0,
+  started_at timestamptz not null,
+  ended_at timestamptz not null default now()
+);
+create index postcards_owner_idx on public.postcards (owner_id, ended_at desc);
+
+-- One row per day the daily detour was finished.
+create table public.detours (
+  owner_id uuid not null references public.profiles (id) on delete cascade,
+  day date not null,
+  correct smallint not null check (correct between 0 and 5),
+  primary key (owner_id, day)
+);
+
 -- Written only by the RevenueCat webhook, which uses the service role.
 create table public.passes (
   owner_id uuid primary key references public.profiles (id) on delete cascade,
@@ -71,6 +95,8 @@ alter table public.crew enable row level security;
 alter table public.rounds enable row level security;
 alter table public.stickers enable row level security;
 alter table public.plates enable row level security;
+alter table public.postcards enable row level security;
+alter table public.detours enable row level security;
 alter table public.passes enable row level security;
 alter table public.fuel enable row level security;
 
@@ -82,6 +108,8 @@ create policy "own rounds: add" on public.rounds for insert to authenticated wit
 create policy "own stickers: read" on public.stickers for select to authenticated using ((select auth.uid()) = owner_id);
 create policy "own stickers: add" on public.stickers for insert to authenticated with check ((select auth.uid()) = owner_id);
 create policy "own plates" on public.plates for all to authenticated using ((select auth.uid()) = owner_id) with check ((select auth.uid()) = owner_id);
+create policy "own postcards" on public.postcards for all to authenticated using ((select auth.uid()) = owner_id) with check ((select auth.uid()) = owner_id);
+create policy "own detours" on public.detours for all to authenticated using ((select auth.uid()) = owner_id) with check ((select auth.uid()) = owner_id);
 create policy "own pass: read" on public.passes for select to authenticated using ((select auth.uid()) = owner_id);
 create policy "own fuel: read" on public.fuel for select to authenticated using ((select auth.uid()) = owner_id);
 

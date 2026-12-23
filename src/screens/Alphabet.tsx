@@ -83,7 +83,7 @@ export function Alphabet() {
               {people.map((p) => (
                 <Animated.View key={p.id} entering={FadeInDown.duration(240)}>
                   <Press sound={null} onPress={() => claim(p.id)} accessibilityLabel={`${p.name} saw it`} style={{ width: people.length > 4 ? (width - 32 - 16) / 3 : Math.max(80, (width - 32 - 24) / Math.min(4, Math.max(people.length, 2))) , maxWidth: 170, borderRadius: 16, backgroundColor: '#F1EFE6', alignItems: 'center', paddingTop: 6, paddingBottom: 7 }}>
-                    <Vehicle ride={p.ride} paint={p.paint} size={(people.length > 4 ? 52 : 72) * Math.min(unit, 1.2)} plate={plateFor(p.name)} />
+                    <Vehicle ride={p.ride} paint={p.paint} top={p.top} size={(people.length > 4 ? 52 : 72) * Math.min(unit, 1.2)} plate={plateFor(p.name)} />
                     <Txt v="label" size={15.5} c="#1A1F1D" numberOfLines={1}>{p.name}{score(p.id) ? `, ${score(p.id)}` : ''}</Txt>
                   </Press>
                 </Animated.View>

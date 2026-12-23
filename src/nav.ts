@@ -15,7 +15,15 @@ export type Routes = {
   SignUp: undefined;
   EditRide: { id: string };
   Settings: undefined;
+  Visor: Party;
+  Overheat: Party;
+  Trunk: Party;
+  Cows: undefined;
+  Trip: undefined;
+  Postcard: { id: string; fresh?: boolean };
 };
+/** What a game with a screen of its own needs to know. */
+export type Party = { players: string[]; driverId: string | null; count: number; topics: string[] };
 
 export const nav = createNavigationContainerRef<Routes & { Play: undefined; Crew: undefined; Garage: undefined }>();
 

@@ -34,6 +34,10 @@ Run lint and typecheck before declaring any task done.
 - Nothing talks to a server yet. Sign-in, purchases, ads and shared games are stand-ins behind the interfaces in `src/services/types.ts`.
 - Phones and tablets, upright and sideways: take sizes from `useTheme()` (`full`, `width`, `narrow`, `page`, `unit`, `split`). Never read the window size in a screen. Scenery uses `full`; signs, lists and buttons sit in `col`.
 - `Txt size` grows a little on tablets, `Txt px` is exact and belongs with artwork that is already multiplied by `unit`.
+- A new game: add it to `src/content/games.ts`, draw its sign in `src/art/GameSign.tsx`, and put it in a group in `src/screens/Home.tsx`. Question games also need a card kind in `src/engine/cards.ts`. Party games have a screen of their own and end on the shared `Results`.
+- Dealing and scoring live in `src/engine` and are shared by one-phone rounds and shared games. Change them there, not in a screen.
+- Every question needs a new, stable id. Saved data remembers which ones have been seen.
+- Never write a fact, clue or dare that invites a driver to look away, close their eyes or hold their breath.
 - Copy is American English, sentence case, no emoji. The driver is never asked to touch the screen.
 - Check a visual change with `scripts/shot.mjs` at 390x844, 360x640, 820x1180 and 1180x820, and a shared game with `scripts/room.mjs`.
 

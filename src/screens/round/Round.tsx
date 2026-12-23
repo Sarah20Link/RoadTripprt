@@ -7,12 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Convoy, RoadScene } from '../../art/RoadScene';
 import { plateFor, Vehicle, type Mood } from '../../art/Vehicle';
 import { gameById, type GameId } from '../../content/games';
-import { cardFor, deal, spoken, type Card } from '../../engine/cards';
-import { milesFor } from '../../engine/scoring';
+import { cardFor, deal, dealDaily, dealTurns, spoken, type Card } from '../../engine/cards';
+import { BULLSEYE, judge, milesFor, nearest, offBy } from '../../engine/scoring';
 import { back, type Routes } from '../../nav';
 import { buzz, play } from '../../services/feel';
 import { hush, say } from '../../services/speech';
-import { everyone, useApp, type Player } from '../../state/store';
+import { everyone, today, useApp, type Player } from '../../state/store';
 import { sign } from '../../theme/colors';
 import { scenePalette } from '../../theme/time';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -20,14 +20,15 @@ import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Press } from '../../ui/Press';
 import { Txt } from '../../ui/Txt';
-import { Campfire, Exits, LetterTray, Marquee, Overhead, ShapeSign, TrueFalse, WoodSign, type Pick } from './boards';
+import { guessTitle, middle, NumberRoad } from './Ballpark';
+import { Campfire, Exits, LetterTray, Marquee, Overhead, ShapeSign, SignPost, TrueFalse, WoodSign, type Pick } from './boards';
 import { Leave } from './Leave';
 import { RatherBoard } from './Rather';
 import { Results, type Tally } from './Results';
 import { RoundTop } from './RoundTop';
 import { Verdict } from './Verdict';
 
-export const kindGame: Record<Card['kind'], GameId> = { choice: 'trivia', tf: 'truefalse', riddle: 'riddles', word: 'marquee', shape: 'shapes', rather: 'rather' };
+export const kindGame: Record<Card['kind'], GameId> = { choice: 'trivia', tf: 'truefalse', riddle: 'riddles', word: 'marquee', shape: 'shapes', sign: 'signs', number: 'ballpark', rather: 'rather' };
 
 type Phase = 'handoff' | 'ask' | 'reveal' | 'done';
 type Outcome = { ok: boolean | null; miles: number; who: string[]; streak: number };
@@ -43,10 +44,15 @@ export function Round({ route }: NativeStackScreenProps<Routes, 'Round'>) {
     const list = ids.map((id) => all.find((p) => p.id === id)).filter((p): p is Player => !!p);
     return list.length ? list : [store.me];
   });
-  const turns = mode === 'pass' && game !== 'rather';
-  const total = turns ? count * players.length : count;
+  // In Ballpark the whole car guesses the same number, one after the other.
+  const together = game === 'ballpark' && mode === 'pass';
+  const turns = mode === 'pass' && game !== 'rather' && !together;
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31));
-  const [qids] = useState(() => deal(game, total, { topics, seen: store.seen, seed, mode }));
+  const [qids] = useState(() => {
+    if (game === 'daily') return dealDaily(today());
+    const opts = { topics, seen: store.seen, seed, mode };
+    return turns ? dealTurns(game, count, players.map((p) => !!p.kid), opts) : deal(game, count, { ...opts, kid: !topics.length && players.every((p) => p.kid) });
+  });
 
   const [i, setI] = useState(0);
   const player = turns ? players[i % players.length] : players[0];
@@ -58,6 +64,8 @@ export function Round({ route }: NativeStackScreenProps<Routes, 'Round'>) {
   const [votes, setVotes] = useState<Record<string, 0 | 1>>({});
   const [winners, setWinners] = useState<string[]>([]);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [at, setAt] = useState<number | null>(null);
+  const [guesses, setGuesses] = useState<Record<string, number>>({});
   const [leaving, setLeaving] = useState(false);
   const [boost, setBoost] = useState(0);
   const steer = useSharedValue(0);
@@ -68,11 +76,15 @@ export function Round({ route }: NativeStackScreenProps<Routes, 'Round'>) {
     best: 0,
     answered: 0,
     noHintRiddles: 0,
+    signs: 0,
+    bullseyes: 0,
   }));
 
   const card = useMemo(() => cardFor(qids[Math.min(i, qids.length - 1)], seed), [qids, i, seed]);
-  const look = gameById(game === 'mix' ? kindGame[card.kind] : game);
+  const look = gameById(game === 'mix' || game === 'daily' ? kindGame[card.kind] : game);
   const reader = mode === 'reader';
+  /** Everybody's last question pays double, so the round stays open to the end. */
+  const lastLap = game !== 'rather' && qids.length > 1 && i >= qids.length - (turns ? players.length : 1);
   const readAloud = useApp((s) => s.settings.readAloud);
 
   useEffect(() => {
@@ -90,18 +102,19 @@ export function Round({ route }: NativeStackScreenProps<Routes, 'Round'>) {
       asked.forEach((p) => {
         const won = ok && who.some((w) => w.id === p.id);
         next.streak[p.id] = won ? t.streak[p.id] + 1 : 0;
-        const m = milesFor(card, { right: won, hints: usedHints, streak: next.streak[p.id] });
+        const m = milesFor(card, { right: won, hints: usedHints, streak: next.streak[p.id], double: lastLap });
         next.miles[p.id] += m;
         if (won) next.right[p.id] += 1;
         next.best = Math.max(next.best, next.streak[p.id]);
       });
       next.answered += 1;
       if (card.kind === 'riddle' && ok && usedHints === 0) next.noHintRiddles += 1;
+      if (card.kind === 'sign' && ok) next.signs += 1;
       return next;
     });
     if (ok && who.length) {
       streakShown = (tally.streak[who[0].id] ?? 0) + 1;
-      shown = milesFor(card, { right: true, hints: usedHints, streak: streakShown });
+      shown = milesFor(card, { right: true, hints: usedHints, streak: streakShown, double: lastLap });
     }
     setOutcome({ ok, miles: shown, who: ok ? who.map((w) => w.id) : [], streak: streakShown });
     setPhase('reveal');
@@ -115,6 +128,38 @@ export function Round({ route }: NativeStackScreenProps<Routes, 'Round'>) {
     if (phase !== 'ask' || !('correct' in card)) return;
     setPicked(n);
     settle(n === card.correct, [player]);
+  };
+
+  /** Parks one car. When the last one is in, the flag goes up and everybody is paid for how close they got. */
+  const park = () => {
+    if (card.kind !== 'number' || phase !== 'ask') return;
+    const all = { ...guesses, [guesser.id]: at ?? middle(card) };
+    setGuesses(all);
+    setAt(null);
+    play('honk');
+    const asked = together ? players : [player];
+    if (asked.some((p) => !(p.id in all))) return;
+    const close = nearest(card, all);
+    const next = { ...tally, miles: { ...tally.miles }, right: { ...tally.right }, streak: { ...tally.streak }, answered: tally.answered + 1 };
+    const paid = asked.map((p) => {
+      const ok = !!judge(card, all[p.id]);
+      next.streak[p.id] = ok ? tally.streak[p.id] + 1 : 0;
+      const miles = milesFor(card, { right: ok, streak: next.streak[p.id], pick: all[p.id], closest: close.includes(p.id), double: lastLap });
+      next.miles[p.id] += miles;
+      if (ok) next.right[p.id] += 1;
+      if (offBy(card, all[p.id]) <= BULLSEYE) next.bullseyes += 1;
+      next.best = Math.max(next.best, next.streak[p.id]);
+      return { id: p.id, ok, miles };
+    });
+    const front = asked.length > 1 ? paid.filter((p) => close.includes(p.id)) : paid;
+    const good = front.some((p) => p.ok);
+    setTally(next);
+    setOutcome({ ok: asked.length > 1 ? null : good, miles: Math.max(...front.map((p) => p.miles)), who: front.filter((p) => p.ok || asked.length > 1).map((p) => p.id), streak: next.streak[front[0].id] });
+    setPhase('reveal');
+    if (good) setBoost((n) => n + 1);
+    hush();
+    setTimeout(() => play(good ? 'right' : 'wrong'), 700);
+    buzz(good ? 'success' : 'error');
   };
 
   const place = (tile: number) => {
@@ -143,8 +188,8 @@ export function Round({ route }: NativeStackScreenProps<Routes, 'Round'>) {
     if (next.length === card.answer.length) settle(false, []);
   };
 
+  const voter = players.find((p) => !(p.id in votes));
   const vote = (side: 0 | 1) => {
-    const voter = players.find((p) => !(p.id in votes));
     if (!voter) return;
     play('tick');
     const next = { ...votes, [voter.id]: side };
@@ -165,6 +210,8 @@ export function Round({ route }: NativeStackScreenProps<Routes, 'Round'>) {
     setVotes({});
     setWinners([]);
     setOutcome(null);
+    setAt(null);
+    setGuesses({});
     if (i + 1 >= qids.length) return setPhase('done');
     setI(i + 1);
     setPhase(turns && players.length > 1 ? 'handoff' : 'ask');
@@ -175,8 +222,8 @@ export function Round({ route }: NativeStackScreenProps<Routes, 'Round'>) {
   const nextLabel = i + 1 >= qids.length ? 'See the finish line' : turns && players.length > 1 ? `Next up, ${players[(i + 1) % players.length].name}` : 'Next question';
   const revealed = phase === 'reveal';
   const nightish = card.kind === 'riddle' ? (light === 'day' || light === 'dawn' ? 'dusk' : light) : card.kind === 'word' && light === 'day' ? 'dusk' : light;
-  const voter = players.find((p) => !(p.id in votes));
-  const onRoad = phase === 'handoff' || card.kind === 'choice' || card.kind === 'shape' || card.kind === 'tf';
+  const guesser = (together ? players.find((p) => !(p.id in guesses)) : undefined) ?? player;
+  const onRoad = phase === 'handoff' || card.kind === 'choice' || card.kind === 'shape' || card.kind === 'sign' || card.kind === 'tf';
   const horizon = height * (onRoad ? 0.42 : card.kind === 'riddle' ? 0.6 : 0.54);
   const moods: Record<string, Mood> = {};
   if (outcome) (reader ? players : [player]).forEach((p) => (moods[p.id] = outcome.who.includes(p.id) ? 'happy' : 'sad'));
@@ -193,24 +240,40 @@ export function Round({ route }: NativeStackScreenProps<Routes, 'Round'>) {
         <RoundTop at={i} of={qids.length} player={player} onClose={() => setLeaving(true)} onSpeak={phase === 'handoff' ? undefined : () => say(spoken(card))} />
 
         {phase === 'handoff' ? (
-          <Handoff player={player} driving={driving} miles={tally.miles[player.id]} onReady={() => setPhase('ask')} />
+          <Handoff player={player} driving={driving} miles={tally.miles[player.id]} lastLap={lastLap} onReady={() => setPhase('ask')} />
         ) : (
           <>
             {turns && players.length > 1 && !revealed && (
               <Animated.View entering={FadeIn} style={{ flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: 6, backgroundColor: '#FFF', borderRadius: 12, paddingLeft: 6, paddingRight: 14, height: 38, marginTop: 8 }}>
-                <Vehicle ride={player.ride} paint={player.paint} size={36} plate=" " shadow={false} />
+                <Vehicle ride={player.ride} paint={player.paint} top={player.top} size={36} plate=" " shadow={false} />
                 <Txt v="label" size={15.5} c="#1A1F1D" style={{ top: 1 }}>{driving ? `Read it to ${player.name}, tap their answer` : `${player.name}’s turn`}</Txt>
               </Animated.View>
             )}
 
-            {(card.kind === 'choice' || card.kind === 'shape') && (
+            {lastLap && !revealed && !(turns && players.length > 1) && <LastLap />}
+
+            {(card.kind === 'choice' || card.kind === 'shape' || card.kind === 'sign') && (
               <View style={{ flex: 1 }}>
                 <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', gap: 16, paddingBottom: 8 }} showsVerticalScrollIndicator={false}>
-                  {card.kind === 'choice' ? <Overhead text={card.q} color={sign.blue} edge={sign.blueDeep} /> : <ShapeSign code={card.code} unit={unit * (revealed ? 0.72 : 1)} />}
+                  {card.kind === 'choice' ? <Overhead text={card.q} color={sign.blue} edge={sign.blueDeep} /> : card.kind === 'sign' ? <SignPost id={card.sign} unit={unit * (revealed ? 0.8 : 1) * (height < 700 ? 0.78 : 1)} /> : <ShapeSign code={card.code} unit={unit * (revealed ? 0.72 : 1)} />}
                   <Exits options={card.options} correct={card.correct} picked={picked} revealed={revealed} onPick={reader ? undefined : choose} />
                 </ScrollView>
-                {revealed && !reader && outcome && <Verdict ok={outcome.ok} miles={outcome.miles} streak={outcome.streak} fact={card.kind === 'choice' ? card.fact : undefined} next={nextLabel} onNext={advance} />}
+                {revealed && !reader && outcome && <Verdict ok={outcome.ok} miles={outcome.miles} streak={outcome.streak} fact={'fact' in card ? card.fact : undefined} next={nextLabel} onNext={advance} />}
               </View>
+            )}
+
+            {card.kind === 'number' && (
+              <ScrollView scrollEnabled={revealed} showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', gap: 14 }}>
+                <Overhead text={card.q} color={sign.greenLit} edge={sign.green} />
+                <View style={{ gap: 14 }}>
+                  <NumberRoad card={card} players={together ? players : [player]} driver={guesser} at={at ?? middle(card)} onMove={phase === 'ask' ? setAt : undefined} guesses={guesses} revealed={revealed} />
+                  {!revealed ? (
+                    <Button label={together ? (driverId === guesser.id ? `Lock in what ${guesser.name} says` : `Lock in ${guesser.name}’s guess`) : 'Lock it in'} sound={null} onPress={park} />
+                  ) : (
+                    outcome && <Verdict ok={outcome.ok} title={together && players.length > 1 ? outcome.who.length === players.length ? 'Dead heat' : `${names(players.filter((p) => outcome.who.includes(p.id)))} got closest` : guessTitle(offBy(card, guesses[player.id] ?? 0))} miles={outcome.miles} streak={outcome.streak} fact={card.fact} next={nextLabel} onNext={advance} />
+                  )}
+                </View>
+              </ScrollView>
             )}
 
             {card.kind === 'tf' && (
@@ -237,9 +300,9 @@ export function Round({ route }: NativeStackScreenProps<Routes, 'Round'>) {
                 </WoodSign>
                 <View style={{ alignItems: 'center', justifyContent: 'flex-end', flex: 1, paddingBottom: 18, opacity: revealed && height < 730 ? 0 : 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-                    {(players.length > 1 ? players.slice(0, 2) : [player]).map((p) => <Vehicle key={p.id} ride={p.ride} paint={p.paint} size={(players.length > 2 ? 76 : 104) * unit} plate={plateFor(p.name)} mood={moods[p.id] ?? 'idle'} alive />)}
+                    {(players.length > 1 ? players.slice(0, 2) : [player]).map((p) => <Vehicle key={p.id} ride={p.ride} paint={p.paint} top={p.top} size={(players.length > 2 ? 76 : 104) * unit} plate={plateFor(p.name)} mood={moods[p.id] ?? 'idle'} alive />)}
                     <View style={{ zIndex: 2, marginHorizontal: -4 }}><Campfire size={(players.length > 2 ? 92 : 122) * unit} /></View>
-                    {players.slice(2, 4).map((p) => <Vehicle key={p.id} ride={p.ride} paint={p.paint} size={(players.length > 2 ? 76 : 104) * unit} plate={plateFor(p.name)} mood={moods[p.id] ?? 'idle'} alive />)}
+                    {players.slice(2, 4).map((p) => <Vehicle key={p.id} ride={p.ride} paint={p.paint} top={p.top} size={(players.length > 2 ? 76 : 104) * unit} plate={plateFor(p.name)} mood={moods[p.id] ?? 'idle'} alive />)}
                   </View>
                 </View>
                 {!revealed ? (
@@ -270,7 +333,7 @@ export function Round({ route }: NativeStackScreenProps<Routes, 'Round'>) {
 
             {card.kind === 'word' && (
               <View style={{ flex: 1, justifyContent: 'space-between', paddingTop: 16 }}>
-                <Marquee car={<Vehicle ride={player.ride} paint={player.paint} size={104 * unit} plate={plateFor(player.name)} mood={moods[player.id] ?? 'idle'} alive />} card={card} solved={revealed} given={revealed ? 0 : hints} placed={revealed ? spell(card) : placed} onPlace={place} onLift={(s) => setPlaced((p) => p.filter((_, n) => n !== s))} />
+                <Marquee car={<Vehicle ride={player.ride} paint={player.paint} top={player.top} size={104 * unit} plate={plateFor(player.name)} mood={moods[player.id] ?? 'idle'} alive />} card={card} solved={revealed} given={revealed ? 0 : hints} placed={revealed ? spell(card) : placed} onPlace={place} onLift={(s) => setPlaced((p) => p.filter((_, n) => n !== s))} />
                 {!revealed ? (
                   <View style={{ gap: 16 }}>
                     <LetterTray letters={card.letters} used={placed} onPick={place} />
@@ -292,7 +355,7 @@ export function Round({ route }: NativeStackScreenProps<Routes, 'Round'>) {
                   <Verdict ok={null} title={ratherLine(votes, players)} miles={5} next={nextLabel} onNext={advance} fact={ratherPrompt(votes, players)} />
                 ) : (
                   <View style={{ height: 72, backgroundColor: ui.card, borderRadius: 18, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 10 }}>
-                    {voter && <Vehicle ride={voter.ride} paint={voter.paint} plate={plateFor(voter.name)} size={58} />}
+                    {voter && <Vehicle ride={voter.ride} paint={voter.paint} top={voter.top} plate={plateFor(voter.name)} size={58} />}
                     <Txt v="heading" size={20} style={{ flex: 1 }}>{voter ? `${voter.name}, which road?` : 'Everyone is in'}</Txt>
                   </View>
                 )}
@@ -304,7 +367,7 @@ export function Round({ route }: NativeStackScreenProps<Routes, 'Round'>) {
                 {!revealed ? (
                   <Button label="Show the answer" note="Let everyone shout first" onPress={() => { setPicked(null); setPhase('reveal'); play('sticker'); }} />
                 ) : outcome ? (
-                  <Verdict ok={outcome.ok} title={outcome.who.length === 0 ? 'Nobody got it' : outcome.who.length === players.length ? 'Everyone got it' : `${players.filter((p) => outcome.who.includes(p.id)).map((p) => p.name).join(' and ')} got it`} miles={outcome.miles} fact={'fact' in card ? card.fact : undefined} next={nextLabel} onNext={advance} />
+                  <Verdict ok={outcome.ok} title={outcome.who.length === 0 ? 'Nobody got it' : outcome.who.length === players.length ? 'Everyone got it' : `${names(players.filter((p) => outcome.who.includes(p.id)))} got it`} miles={outcome.miles} fact={'fact' in card ? card.fact : undefined} next={nextLabel} onNext={advance} />
                 ) : (
                   <Animated.View entering={FadeInDown.duration(280)} style={{ backgroundColor: ui.card, borderRadius: 22, padding: 16, gap: 12 }}>
                     {card.kind === 'tf' && <Txt v="title" center>{card.correct === 0 ? 'True' : 'False'}</Txt>}
@@ -320,6 +383,15 @@ export function Round({ route }: NativeStackScreenProps<Routes, 'Round'>) {
     </View>
   );
 }
+
+const names = (list: Player[]) => (list.length < 3 ? list.map((p) => p.name).join(' and ') : `${list.slice(0, -1).map((p) => p.name).join(', ')} and ${list[list.length - 1].name}`);
+
+const LastLap = () => (
+  <Animated.View entering={FadeInUp.duration(300)} style={{ alignSelf: 'center', backgroundColor: sign.yellow, borderRadius: 12, paddingHorizontal: 14, height: 36, justifyContent: 'center', marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <Icon name="flag" size={19} />
+    <Txt v="label" size={15.5} c="#1A1F1D" style={{ top: 1 }}>Last lap, double miles</Txt>
+  </Animated.View>
+);
 
 const spell = (card: Extract<Card, { kind: 'word' }>) => {
   const used: number[] = [];
@@ -354,7 +426,7 @@ function WhoGotIt({ players, winners, onToggle, onDone }: { players: Player[]; w
           const on = winners.includes(p.id);
           return (
             <Press key={p.id} sound="tick" onPress={() => onToggle(p.id)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={p.name} style={{ width: cell, alignItems: 'center', borderRadius: 14, paddingTop: 4, paddingBottom: 6, backgroundColor: on ? (ui.dark ? '#1C5A43' : '#CFF1DD') : ui.bg, borderWidth: 2.5, borderColor: on ? sign.greenLit : 'transparent' }}>
-              <Vehicle ride={p.ride} paint={p.paint} size={54} plate={plateFor(p.name)} mood={on ? 'happy' : 'idle'} />
+              <Vehicle ride={p.ride} paint={p.paint} top={p.top} size={54} plate={plateFor(p.name)} mood={on ? 'happy' : 'idle'} />
               <Txt v="tiny" size={13.5} numberOfLines={1}>{p.name}</Txt>
             </Press>
           );
@@ -365,16 +437,17 @@ function WhoGotIt({ players, winners, onToggle, onDone }: { players: Player[]; w
   );
 }
 
-function Handoff({ player, driving, miles, onReady }: { player: Player; driving: boolean; miles: number; onReady: () => void }) {
+export function Handoff({ player, driving, miles, lastLap, line, ready, onReady }: { player: Player; driving: boolean; miles: number; lastLap?: boolean; /** Replaces the usual second line. */ line?: string; ready?: string; onReady: () => void }) {
   const { unit, device } = useTheme();
   const ease = Easing.bezier(0.22, 1, 0.36, 1);
   return (
     <View style={{ flex: 1, justifyContent: 'space-between', paddingTop: 26 }}>
       <Animated.View key={`t${player.id}${miles}`} entering={FadeInUp.duration(300).easing(ease)} style={{ backgroundColor: '#FFF', borderRadius: 22, padding: 20, gap: 4 }}>
         <Txt v="hero" px={36 * unit} c="#1A1F1D" center>{driving ? `${player.name} is driving` : `Pass it to ${player.name}`}</Txt>
-        <Txt v="body" c="#4E5753" center>{driving ? `Keep the ${device}. Read the question out loud and tap the answer for them.` : miles > 0 ? `${miles} miles so far` : 'First question coming up'}</Txt>
+        <Txt v="body" c="#4E5753" center>{line ?? (driving ? `Keep the ${device}. Read the question out loud and tap the answer for them.` : miles > 0 ? `${miles} miles so far` : 'First question coming up')}</Txt>
+        {lastLap && <Txt v="label" c={sign.redDeep} center>Last lap. This one pays double.</Txt>}
       </Animated.View>
-      <Button label={driving ? 'Ready to read' : `I’m ${player.name}`} sound="honk" onPress={onReady} />
+      <Button label={ready ?? (driving ? 'Ready to read' : `I’m ${player.name}`)} sound="honk" onPress={onReady} />
     </View>
   );
 }

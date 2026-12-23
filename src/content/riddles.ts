@@ -1,5 +1,5 @@
 /** x holds three tempting wrong answers, used when riddles need tapping instead of judging. */
-export type Riddle = { id: string; q: string; a: string; x: [string, string, string]; hints: [string, string] };
+export type Riddle = { id: string; q: string; a: string; x: [string, string, string]; hints: [string, string]; kid?: boolean };
 const rows: [string, string, [string, string, string], [string, string]][] = [
   ['I have cities but no houses, forests but no trees, and rivers but no water. What am I?', 'A map', ['A dream', 'A desert', 'A story'], ['There may be one in the glovebox.', 'You can fold me, badly.']],
   ['What goes up and down the hill but never moves?', 'The road', ['The wind', 'A shadow', 'A goat'], ['You are using it now.', 'It has lines on it.']],
@@ -39,5 +39,54 @@ const rows: [string, string, [string, string, string], [string, string]][] = [
   ['Which month has 28 days?', 'All of them', ['February', 'None of them', 'It depends on the year'], ['Do not rush.', 'Most of them have a few more as well.']],
   ['What has many rings but no fingers?', 'A tree', ['Saturn', 'A phone', 'A jeweler'], ['Count them to learn its age.', 'You have passed a few hundred today.']],
   ['What is full of holes but still holds water?', 'A sponge', ['A net', 'A bucket', 'A colander'], ['It is by the sink.', 'Squeeze it.']],
+  ['What gets broken without being held?', 'A promise', ['A plate', 'A wave', 'A record'], ['You can give one.', 'You should keep it.']],
+  ['What can run but has no legs?', 'Water', ['A ladder', 'A chair', 'A snake'], ['It comes out of a tap.', 'Your nose can do it too.']],
+  ['I have a spine but no bones. What am I?', 'A book', ['A fish', 'A cactus', 'A jellyfish'], ['I have a cover.', 'There may be one in the seat pocket.']],
+  ['What goes up but never comes down?', 'Your age', ['A balloon', 'A plane', 'Smoke'], ['It happens on your birthday.', 'Candles count it.']],
+  ['What has a ring but no finger?', 'A phone', ['A drum', 'A crown', 'A river'], ['It is probably in this car.', 'Hello?']],
+  ['What gets sharper the more you use it?', 'Your brain', ['A knife', 'A pencil', 'A tooth'], ['You are using it now.', 'It is between your ears.']],
+  ['What has thirteen hearts but no other organs?', 'A deck of cards', ['A valentine', 'An octopus', 'A choir'], ['It has diamonds too.', 'Shuffle it.']],
+  ['The person who makes it sells it. The person who buys it never uses it. What is it?', 'A coffin', ['A crown', 'A cage', 'A trophy'], ['It is a little spooky.', 'Dracula naps in one.']],
+  ['What has words but never speaks?', 'A road sign', ['A parrot', 'A river', 'A whistle'], ['You pass one every mile.', 'Some of them say stop.']],
+  ['I am always coming but never arrive. What am I?', 'Tomorrow', ['The horizon', 'The bus', 'Winter'], ['It is a day.', 'Ask again after midnight.']],
+  ['What can you hold in your left hand but not in your right?', 'Your right elbow', ['A mirror', 'Your left ear', 'A fork'], ['Try it. Not if you are driving.', 'It bends.']],
+  ['What has a bottom at the top?', 'Your legs', ['A mountain', 'A bottle', 'A tree'], ['You are sitting on the answer.', 'They reach the floor.']],
+  ['What kind of room has no doors or windows?', 'A mushroom', ['A waiting room', 'A cave', 'A closet'], ['You can eat it.', 'It grows after rain.']],
+  ['What word is spelled wrong in every dictionary?', 'Wrong', ['Dictionary', 'Weird', 'Misspell'], ['Listen to the question again.', 'The answer is already in it.']],
+  ['Two fathers and two sons are in a car, but there are only three people. How?', 'Grandfather, father and son', ['One is a ghost', 'One is in the trunk', 'Two are twins'], ['Someone counts twice.', 'Think of three generations.']],
+  ['What can you break without touching it?', 'The silence', ['A window', 'A bone', 'An egg'], ['Nobody in the back seat can keep it.', 'Shh.']],
+  ['I have branches but no fruit, trunk or leaves. What am I?', 'A bank', ['A river', 'A family', 'A coat rack'], ['You keep money there.', 'Drive-through ones exist.']],
+  ['What goes all around the yard but never moves?', 'A fence', ['A dog', 'A hose', 'The wind'], ['There is one beside the road.', 'It has posts.']],
+  ['Which side of a cow has the most hair?', 'The outside', ['The left side', 'The top', 'The back'], ['It is a trick.', 'Think of the inside.']],
+  ['What has a tongue but cannot taste, and a sole but no spirit?', 'A shoe', ['A bell', 'A fish', 'A flame'], ['You may have kicked it off already.', 'Tie it.']],
+  ['A red house is made of red bricks and a blue house of blue bricks. What is a greenhouse made of?', 'Glass', ['Green bricks', 'Wood', 'Leaves'], ['Tomatoes live there.', 'The Sun has to get in.']],
+  ['What tire does not move when a car turns right?', 'The spare', ['The front left', 'The back right', 'The front right'], ['There are five, not four.', 'Look in the trunk.']],
+  ['What comes once in a minute, twice in a moment, but never in a thousand years?', 'The letter M', ['A blink', 'A second', 'A hiccup'], ['Look at the words, not the clock.', 'Say “mmm”.']],
+  ['What five-letter word gets shorter when you add two letters to it?', 'Short', ['Small', 'Brief', 'Speed'], ['Add “er”.', 'It is the opposite of long.']],
 ];
-export const riddles: Riddle[] = rows.map(([q, a, x, hints], i) => ({ id: `ri${i + 1}`, q, a, x, hints }));
+
+/** For little ones. */
+const easy: typeof rows = [
+  ['I say moo and I give milk. What am I?', 'A cow', ['A sheep', 'A hen', 'A pig'], ['Look out of the window.', 'I eat grass all day.']],
+  ['I have four wheels and I take you places. What am I?', 'A car', ['A boat', 'A plane', 'A horse'], ['You are inside one.', 'Beep beep.']],
+  ['I am yellow and monkeys love me. What am I?', 'A banana', ['A lemon', 'The Sun', 'A duck'], ['You have to peel me.', 'I am a fruit.']],
+  ['I am white and cold and fall from the sky. What am I?', 'Snow', ['Rain', 'A feather', 'Milk'], ['You can build a man out of me.', 'I come in winter.']],
+  ['I have a long trunk but I am not a car. What am I?', 'An elephant', ['A tree', 'A giraffe', 'A suitcase'], ['I am big and gray.', 'I never forget.']],
+  ['You put me on when it is cold. I cover your hands. What am I?', 'Gloves', ['Socks', 'A hat', 'A scarf'], ['I come in twos.', 'I have fingers.']],
+  ['I have a face and two hands, and I tell you when it is bedtime. What am I?', 'A clock', ['A doll', 'A teddy bear', 'The Moon'], ['Tick tock.', 'I have numbers on me.']],
+  ['I am full of bubbles and I get you clean. What am I?', 'A bath', ['A soda', 'A pond', 'A cloud'], ['Rubber ducks live here.', 'I am in the bathroom.']],
+  ['I shine at night and sometimes I look like a banana. What am I?', 'The Moon', ['A star', 'A lamp', 'A firefly'], ['I am up in the sky.', 'Astronauts have walked on me.']],
+  ['I have wings and I buzz, and I make something sweet. What am I?', 'A bee', ['A bird', 'A fly', 'A plane'], ['I have stripes.', 'You put it on toast.']],
+  ['I have eight legs and I spin a web. What am I?', 'A spider', ['An octopus', 'An ant', 'A crab'], ['I catch flies.', 'I climbed up the water spout.']],
+  ['You can see me after the rain. I have many colors. What am I?', 'A rainbow', ['A puddle', 'A peacock', 'A crayon'], ['I am up in the sky.', 'I am shaped like a bridge.']],
+  ['I am green and I jump and I say ribbit. What am I?', 'A frog', ['A grasshopper', 'A lime', 'A turtle'], ['I live by the pond.', 'I was a tadpole once.']],
+  ['You sleep on me every night. What am I?', 'A bed', ['A boat', 'A table', 'A rug'], ['I have a pillow.', 'Monkeys jump on me in a song.']],
+  ['I have a mane and a loud roar. What am I?', 'A lion', ['A horse', 'A mouse', 'A dog'], ['I am a very big cat.', 'They call me king.']],
+  ['I am round and bouncy and you can kick me. What am I?', 'A ball', ['An egg', 'A wheel', 'An orange'], ['Dogs chase me.', 'You need me for soccer.']],
+  ['I carry lots of children and I am big and yellow. What am I?', 'A school bus', ['A taxi', 'A duck', 'A digger'], ['I have many windows.', 'I stop at your street in the morning.']],
+  ['I have a red nose and I pull a sleigh. Who am I?', 'Rudolph', ['A clown', 'Frosty', 'A fox'], ['I have antlers.', 'I work one night a year.']],
+];
+export const riddles: Riddle[] = [
+  ...rows.map(([q, a, x, hints], i) => ({ id: `ri${i + 1}`, q, a, x, hints })),
+  ...easy.map(([q, a, x, hints], i) => ({ id: `rik${i + 1}`, q, a, x, hints, kid: true })),
+];

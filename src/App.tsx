@@ -16,11 +16,13 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { go, nav, type Routes } from './nav';
 import { Alphabet } from './screens/Alphabet';
 import { Bingo } from './screens/Bingo';
+import { Cows } from './screens/Cows';
 import { Crew } from './screens/Crew';
 import { EditRide } from './screens/EditRide';
 import { Garage } from './screens/Garage';
 import { Home } from './screens/Home';
 import { Join } from './screens/Join';
+import { Overheat } from './screens/Overheat';
 import { Plates } from './screens/Plates';
 import { Room } from './screens/Room';
 import { Round } from './screens/round/Round';
@@ -28,6 +30,9 @@ import { Settings } from './screens/Settings';
 import { Setup } from './screens/Setup';
 import { SignUp } from './screens/SignUp';
 import { Toll } from './screens/Toll';
+import { PostcardScreen, Trip } from './screens/Trip';
+import { Trunk } from './screens/Trunk';
+import { Visor } from './screens/Visor';
 import { Welcome } from './screens/Welcome';
 import { useApp } from './state/store';
 import { ThemeProvider, useTheme } from './theme/ThemeProvider';
@@ -80,6 +85,12 @@ export default function App() {
                   <Stack.Screen name="SignUp" component={SignUp} />
                   <Stack.Screen name="Settings" component={Settings} />
                   <Stack.Screen name="EditRide" component={EditRide} />
+                  <Stack.Screen name="Visor" component={Visor} />
+                  <Stack.Screen name="Overheat" component={Overheat} />
+                  <Stack.Screen name="Trunk" component={Trunk} />
+                  <Stack.Screen name="Cows" component={Cows} />
+                  <Stack.Screen name="Trip" component={Trip} />
+                  <Stack.Screen name="Postcard" component={PostcardScreen} />
                 </Stack.Navigator>
               </NavigationContainer>
               <AdHost />

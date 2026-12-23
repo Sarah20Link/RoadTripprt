@@ -124,6 +124,48 @@ const art: Record<StickerId, { shape: Shape; body: React.ReactElement }> = {
       </G>
     ),
   },
+  detour: {
+    shape: box(sign.orange, 76),
+    body: <G><Rect x={14} y={29} width={92} height={62} rx={7} fill="none" stroke={K} strokeWidth={3} /><Text y={52} s={18} c={K}>DETOUR</Text>{[0, 1, 2, 3, 4, 5, 6].map((i) => <Circle key={i} cx={24 + i * 12} cy={72} r={4.600} fill={i === 6 ? '#FFF' : K} />)}</G>,
+  },
+  signs: {
+    shape: circle('#2F6B4F'),
+    body: <G><Path d="M60 34 L98 50 L60 66 L22 50 Z" fill="#FFF" stroke="#FFF" strokeWidth={3} strokeLinejoin="round" /><Path d="M40 62 V76 Q60 90 80 76 V62 L60 71 Z" fill="#DCEFE4" /><Path d="M90 53 V74" stroke={sign.yellow} strokeWidth={4} strokeLinecap="round" /><Circle cx={90} cy={78} r={5} fill={sign.yellow} /></G>,
+  },
+  ballpark: {
+    shape: circle('#FFFFFF'),
+    body: <G><Circle cx={60} cy={60} r={44} fill={sign.red} /><Circle cx={60} cy={60} r={33} fill="#FFF" /><Circle cx={60} cy={60} r={22} fill={sign.red} /><Circle cx={60} cy={60} r={11} fill="#FFF" /><Path d="M60 60 L92 24" stroke={K} strokeWidth={5} strokeLinecap="round" /><Path d="M88 28 L88 14 L98 6 V17 L110 18 L101 28 Z" fill={sign.yellow} stroke={K} strokeWidth={2.500} strokeLinejoin="round" /></G>,
+  },
+  visor: {
+    shape: hex('#6A3F9C'),
+    body: <G><Path d="M42 82 Q28 74 28 56 Q28 30 58 30 Q86 30 88 56 L95 68 Q96 72 88 72 V80 Q88 86 74 84 V94 H44 Z" fill="#F6D9BC" /><Rect x={28} y={36} width={62} height={18} rx={5} fill={sign.yellow} stroke={K} strokeWidth={2.500} /><Text x={59} y={50} s={13} c={K}>PIZZA</Text><Circle cx={76} cy={63} r={2.800} fill={K} /></G>,
+  },
+  trunk: {
+    shape: box('#8A5E3B', 80),
+    body: <G><Rect x={46} y={20} width={28} height={14} rx={5} fill="none" stroke="#FFE07F" strokeWidth={4.500} /><Path d="M30 30 V92 M90 30 V92" stroke="#5F3D23" strokeWidth={7} /><Text y={62} s={26}>10</Text><Text y={82} s={14} c="#FFE07F" l={1}>PACKED</Text></G>,
+  },
+  cows: {
+    shape: oval('#CDE9F4'),
+    body: <G><Path d="M10 70 Q60 60 110 70 Q104 97 60 97 Q16 97 10 70 Z" fill="#7DBF63" /><Path d="M38 84 V68 M46 84 V70 M74 84 V70 M82 84 V68" stroke={K} strokeWidth={5} strokeLinecap="round" /><Rect x={34} y={44} width={54} height={28} rx={12} fill="#FFF" stroke={K} strokeWidth={2.600} /><Path d="M48 45 Q62 44 62 54 Q54 64 46 57 Q42 50 48 45 Z M74 71 Q68 60 80 58 Q88 58 85 68 Z" fill={K} /><Path d="M37 44 Q22 39 21 51 Q23 61 35 59 L42 52 Z" fill="#FFF" stroke={K} strokeWidth={2.600} strokeLinejoin="round" /><Path d="M26 38 L30 26 L36 34 L42 24 L46 35 L52 28 L52 41 H28 Z" fill={sign.yellow} stroke={K} strokeWidth={2.200} strokeLinejoin="round" transform="translate(-6 4) rotate(-6 38 34)" /></G>,
+  },
+  tour: {
+    shape: burst('#139C9A'),
+    body: <G>{[[42, 42, sign.red], [78, 42, sign.yellow], [42, 78, sign.orange], [78, 78, sign.blue]].map(([x, y, c]) => <Path key={`${x}${y}`} d="M0 -17 L17 0 L0 17 L-17 0 Z" fill={c as string} stroke="#FFF" strokeWidth={3.500} strokeLinejoin="round" transform={`translate(${x} ${y})`} />)}<Circle cx={60} cy={60} r={13} fill="#FFF" /><Path d="M53 60 L58.500 65.500 L68 54.500" stroke="#0C6968" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" fill="none" /></G>,
+  },
+  trip: {
+    shape: box('#FFFDF2', 78),
+    body: (
+      <G>
+        <Rect x={14} y={27} width={92} height={66} rx={6} fill="#4DB3E6" />
+        <Circle cx={30} cy={42} r={8} fill="#FFE27A" />
+        <Path d="M14 74 Q40 58 62 72 T106 66 V87 Q106 93 100 93 H20 Q14 93 14 87 Z" fill="#7DBF63" />
+        <Path d="M54 93 L60 69 H64 L78 93 Z" fill="#4A5156" />
+        <Rect x={82} y={32} width={18} height={21} rx={1.500} fill="#FFF" /><Rect x={84.500} y={34.500} width={13} height={16} fill={sign.red} />
+        <Path d="M66 40 q5 -4 10 0 t10 0 M66 47 q5 -4 10 0 t10 0" stroke={K} strokeWidth={2} fill="none" />
+        <Text x={48} y={62} s={17} c="#FFF">HELLO</Text>
+      </G>
+    ),
+  },
 };
 
 const tilt: Record<string, number> = {};

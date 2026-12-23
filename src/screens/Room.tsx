@@ -9,6 +9,7 @@ import { DriveIn } from '../art/DriveIn';
 import { plateFor, Vehicle, type Mood } from '../art/Vehicle';
 import { gameById, type GameId } from '../content/games';
 import { cardFor } from '../engine/cards';
+import { judge, nearest } from '../engine/scoring';
 import { LIMIT, MAX_PLAYERS, RoomGuest, RoomHost } from '../engine/room';
 import { back, home, type Routes } from '../nav';
 import { monitor, rooms, type RoomPlayer, type RoomState } from '../services';
@@ -22,7 +23,8 @@ import { face } from '../theme/type';
 import { Button, RoundButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { Txt } from '../ui/Txt';
-import { Exits, Overhead, ShapeSign, TrueFalse, WoodSign } from './round/boards';
+import { middle, NumberRoad } from './round/Ballpark';
+import { Exits, Overhead, ShapeSign, SignPost, TrueFalse, WoodSign } from './round/boards';
 import { Leave } from './round/Leave';
 import { RatherBoard } from './round/Rather';
 import { Results, type Tally } from './round/Results';
@@ -126,6 +128,8 @@ export function Room({ route }: NativeStackScreenProps<Routes, 'Room'>) {
       best: state.players.find((x) => x.id === seatId)?.best ?? 0,
       answered: state.qids.length,
       noHintRiddles: 0,
+      signs: 0,
+      bullseyes: 0,
     };
     body = (
       <Results
@@ -182,7 +186,7 @@ function Lobby({ code, title, line, players = [], children, onLeave = home }: { 
       <ScrollView style={{ marginTop: lot - insets.top - 52 }} contentContainerStyle={{ ...col, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'flex-start', paddingHorizontal: 12, flexGrow: 1, alignContent: 'center' }}>
         {players.map((p, i) => (
           <Animated.View key={p.id} entering={(i % 2 ? SlideInRight : SlideInLeft).duration(460)} style={{ width: cell, alignItems: 'center', paddingBottom: 8 }}>
-            <Vehicle ride={p.ride} paint={p.paint} size={size} plate={plateFor(p.name)} alive />
+            <Vehicle ride={p.ride} paint={p.paint} top={p.top} size={size} plate={plateFor(p.name)} alive />
             <Txt v="label" size={16} c="#FFF" numberOfLines={1}>{p.name}</Txt>
             {(p.id === seatId || p.bot) && <Txt v="tiny" size={13} c="#B9BCC4" style={{ marginTop: -3 }}>{p.bot ? 'Demo' : 'You'}</Txt>}
           </Animated.View>
@@ -231,9 +235,10 @@ function Ask({ state, isHost, onAnswer, onNext, onLeave }: { state: RoomState; i
   const steer = useSharedValue(0);
   const me = state.players.find((p) => p.id === seatId);
   const revealed = state.phase === 'reveal';
-  const correct = 'correct' in card ? card.correct : null;
   const mine = state.picks[seatId] ?? picked;
-  const ok = revealed && correct !== null ? mine === correct : null;
+  const ok = revealed ? judge(card, mine) : null;
+  const [at, setAt] = useState<number | null>(null);
+  const closest = revealed && card.kind === 'number' ? nearest(card, state.picks) : [];
   const waiting = state.players.filter((p) => !p.answered && !p.gone);
   const horizon = height * 0.42;
   const last = state.i + 1 >= state.qids.length;
@@ -255,21 +260,21 @@ function Ask({ state, isHost, onAnswer, onNext, onLeave }: { state: RoomState; i
   const live = picked === null && !revealed;
   const mood: Mood = ok === null ? 'idle' : ok ? 'happy' : 'sad';
   const ranked = [...state.players].sort((a, b) => b.miles - a.miles);
-  const title = card.kind === 'rather' ? ratherSplit(state) : mine === null ? 'Out of time' : ok ? 'Green light' : 'Missed that exit';
+  const title = card.kind === 'rather' ? ratherSplit(state) : closest.length ? `${closest.includes(seatId) ? 'You' : (state.players.find((p) => p.id === closest[0])?.name ?? 'Someone')} got closest` : mine === null ? 'Out of time' : ok ? 'Green light' : 'Missed that exit';
 
   return (
     <View style={{ flex: 1 }}>
       <View style={{ position: 'absolute' }}>
         <RoadScene biome={look.biome} phase={light} width={full} height={height} horizon={horizon} boost={ok ? 1 : 0} />
       </View>
-      {me && card.kind !== 'rather' && <Convoy players={[me]} moods={{ [me.id]: mood }} width={full} height={height} horizon={horizon} unit={unit} pose="ahead" steer={card.kind === 'tf' ? steer : undefined} />}
+      {me && card.kind !== 'rather' && card.kind !== 'number' && <Convoy players={[me]} moods={{ [me.id]: mood }} width={full} height={height} horizon={horizon} unit={unit} pose="ahead" steer={card.kind === 'tf' ? steer : undefined} />}
       <View style={{ ...col, flex: 1, paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: Math.max(insets.bottom, 14) }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 52 }}>
           <RoundButton icon="close" label="Leave this game" onPress={onLeave} />
           <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'center' }}>
             {state.players.slice(0, 8).map((p) => (
               <View key={p.id} accessible accessibilityLabel={`${p.name} ${p.answered ? 'has answered' : 'is thinking'}`} style={{ marginHorizontal: state.players.length > 5 ? -4 : 1.5, opacity: p.gone ? 0.25 : p.answered || revealed ? 1 : 0.55 }}>
-                <Vehicle ride={p.ride} paint={p.paint} size={44} plate=" " shadow={false} mood={revealed && correct !== null ? (state.picks[p.id] === correct ? 'happy' : 'sad') : 'idle'} />
+                <Vehicle ride={p.ride} paint={p.paint} top={p.top} size={44} plate=" " shadow={false} mood={revealed && card.kind !== 'rather' ? (judge(card, state.picks[p.id]) ? 'happy' : 'sad') : 'idle'} />
                 {p.answered && !revealed && (
                   <Animated.View entering={FadeIn} style={{ position: 'absolute', right: -1, top: 2, width: 18, height: 18, borderRadius: 9, backgroundColor: sign.greenLit, borderWidth: 1.5, borderColor: '#FFF', alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={11} color="#FFF" stroke={4.5} /></Animated.View>
                 )}
@@ -279,6 +284,7 @@ function Ask({ state, isHost, onAnswer, onNext, onLeave }: { state: RoomState; i
           <LimitSign state={state} />
         </View>
 
+        {last && !revealed && card.kind !== 'rather' && state.qids.length > 1 && <Txt v="label" size={15.5} c="#1A1F1D" center style={{ alignSelf: 'center', backgroundColor: sign.yellow, borderRadius: 11, overflow: 'hidden', paddingHorizontal: 14, paddingTop: 8, paddingBottom: 5, marginTop: 6 }}>Last lap, double miles</Txt>}
         <View style={{ flex: 1 }}>
           {card.kind === 'tf' ? (
             <TrueFalse card={card} revealed={revealed} picked={picked} onPick={live ? pick : undefined} locked={!live} steer={steer} />
@@ -286,10 +292,22 @@ function Ask({ state, isHost, onAnswer, onNext, onLeave }: { state: RoomState; i
             <View style={{ flex: 1, paddingTop: 10, paddingBottom: 12 }}>
               <RatherBoard id={card.id} a={card.a} b={card.b} players={state.players} votes={(revealed ? state.picks : picked === null || !me ? {} : { [me.id]: picked }) as Record<string, 0 | 1>} done={revealed} onPick={live ? pick : undefined} />
             </View>
+          ) : card.kind === 'number' ? (
+            <View style={{ flex: 1, justifyContent: 'space-between', gap: 12, paddingBottom: 12 }}>
+              <Overhead text={card.q} color={sign.greenLit} edge={sign.green} />
+              {me && (
+                <View style={{ gap: 12 }}>
+                  <NumberRoad card={card} players={state.players} driver={me} at={picked ?? at ?? middle(card)} onMove={live ? setAt : undefined} guesses={state.picks} revealed={revealed} />
+                  {live && <Button label="Lock it in" sound="honk" onPress={() => pick(at ?? middle(card))} />}
+                </View>
+              )}
+            </View>
           ) : (
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', gap: 16, paddingBottom: 8 }}>
               {card.kind === 'shape' ? (
                 <ShapeSign code={card.code} unit={unit * (revealed ? 0.6 : 0.92)} />
+              ) : card.kind === 'sign' ? (
+                <SignPost id={card.sign} unit={unit * (revealed ? 0.6 : 0.88) * (height < 700 ? 0.8 : 1)} />
               ) : card.kind === 'riddle' ? (
                 <View style={{ paddingTop: 12 }}><WoodSign title={card.id}><Txt v="question" px={(card.q.length > 90 ? 20 : 23.5) * unit} c="#FFEFD2" center accessibilityRole="header">{card.q}</Txt></WoodSign></View>
               ) : card.kind === 'choice' ? (

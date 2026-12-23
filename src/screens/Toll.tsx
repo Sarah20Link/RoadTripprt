@@ -76,7 +76,7 @@ export function Toll({ route }: NativeStackScreenProps<Routes, 'Toll'>) {
             <Plaza width={w} height={h - below} k={k} pick={pick} open={owned} onPick={setPick} />
             {split && <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: below + 1, backgroundColor: scenePalette('plains', phase).road }} />}
             <View style={{ position: 'absolute', bottom: below * 0.6 + 2, left: w / 2 + ((pick === 'noads' ? 102 : 288) - 195 - (split ? 65 : 50)) * k }}>
-              <Vehicle ride={me.ride} paint={me.paint} size={(split ? 130 : 100) * k} plate={plateFor(me.name)} mood={owned ? 'happy' : empty ? 'sad' : 'idle'} alive />
+              <Vehicle ride={me.ride} paint={me.paint} top={me.top} size={(split ? 130 : 100) * k} plate={plateFor(me.name)} mood={owned ? 'happy' : empty ? 'sad' : 'idle'} alive />
             </View>
           </>
         );
@@ -91,7 +91,7 @@ export function Toll({ route }: NativeStackScreenProps<Routes, 'Toll'>) {
                 <View style={{ backgroundColor: '#FFF', borderRadius: 14, padding: 7, paddingBottom: 3 }}><FuelGauge left={0} size={72} /></View>
                 <View style={{ flex: 1 }}>
                   <Txt v="heading" size={21}>Your tank is empty</Txt>
-                  <Txt v="small" soft>It fills up again at midnight. Plate hunt, bingo and A to Z never use fuel.</Txt>
+                  <Txt v="small" soft>It fills up again at midnight. The daily detour and everything out the window never use fuel.</Txt>
                 </View>
               </View>
               <Button small tone="green" icon="play" label="Watch an ad for one more round" onPress={watch} />

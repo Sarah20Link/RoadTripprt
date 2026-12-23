@@ -115,6 +115,84 @@ const faces: Record<GameId, React.ReactElement> = {
       <Path d={texas} fill={K} transform="translate(22 22) scale(0.38)" />
     </G>
   ),
+  daily: (
+    <G>
+      <Rect x={3} y={26} width={114} height={70} rx={10} fill={sign.orange} />
+      <Rect x={8} y={31} width={104} height={60} rx={6.500} fill="none" stroke={K} strokeWidth={3.400} />
+      <T x={60} y={55} fontSize={21} fontFamily={black} fill={K} textAnchor="middle" letterSpacing={0.500}>DETOUR</T>
+      <Path d="M22 74 H84" stroke={K} strokeWidth={9} />
+      <Path d="M80 61 L101 74 L80 87 Z" fill={K} stroke={K} strokeWidth={2} strokeLinejoin="round" />
+    </G>
+  ),
+  visor: (
+    <G>
+      <Path d="M20 8 H100 M34 8 V24 M86 8 V24" stroke="#8B9694" strokeWidth={6} strokeLinecap="round" />
+      <Rect x={2} y={22} width={116} height={74} rx={15} fill="#47286C" />
+      <Rect x={2} y={19} width={116} height={73} rx={15} fill="#6A3F9C" />
+      <Rect x={8} y={25} width={104} height={61} rx={10} fill="none" stroke="#FFF" strokeWidth={2.800} />
+      <Path d="M31 56 Q31 46 40 46 Q49 46 49 53 Q49 58 43 60 Q40 61.500 40 65" stroke="#FFC91F" strokeWidth={6} strokeLinecap="round" fill="none" />
+      <Circle cx={40} cy={73.500} r={3.700} fill="#FFC91F" />
+      <Path d="M61 47 H98 M61 57 H98 M61 67 H84" stroke="#FFF" strokeWidth={5.500} strokeLinecap="round" />
+    </G>
+  ),
+  overheat: (
+    <G>
+      <Path d="M30 30 Q18 20 28 11 Q36 4 28 -2 M60 24 Q48 14 58 5 M90 30 Q78 20 88 11 Q96 4 88 -2" stroke="#FFF" strokeWidth={6} strokeLinecap="round" fill="none" opacity={0.9} />
+      <Path d="M6 96 Q6 34 60 34 Q114 34 114 96 Q114 106 104 106 H16 Q6 106 6 96 Z" fill="#20282B" />
+      <Path d="M11 94 Q11 39 60 39 Q109 39 109 94 Q109 101 102 101 H18 Q11 101 11 94 Z" fill="none" stroke="#FFF" strokeWidth={2.800} />
+      <Path d="M23 90 A37 37 0 0 1 60 53" stroke="#4DB3E6" strokeWidth={9} fill="none" />
+      <Path d="M60 53 A37 37 0 0 1 86 64" stroke="#FFC91F" strokeWidth={9} fill="none" />
+      <Path d="M86 64 A37 37 0 0 1 97 90" stroke={sign.red} strokeWidth={9} fill="none" />
+      <Path d="M60 90 L84 71" stroke="#FFF" strokeWidth={6} strokeLinecap="round" />
+      <Circle cx={60} cy={90} r={7.500} fill="#FFF" />
+    </G>
+  ),
+  trunk: (
+    <G>
+      <Path d="M20 34 L30 8 Q32 4 37 4 H83 Q88 4 90 8 L100 34 Z" fill="#8A5E3B" />
+      <Path d="M29 31 L37 11 H83 L91 31 Z" fill="#5F3D23" />
+      <G transform="rotate(-8 40 46)"><Rect x={24} y={28} width={32} height={30} rx={4} fill={sign.teal} /><Rect x={34} y={22} width={12} height={8} rx={3} fill="none" stroke={sign.tealDeep} strokeWidth={3} /></G>
+      <Circle cx={74} cy={42} r={16} fill={sign.red} /><Path d="M59 38 Q74 46 89 38 M70 27 Q66 42 70 58" stroke="#FFF" strokeWidth={3} fill="none" />
+      <Path d="M92 24 L100 50 H84 Z" fill={sign.yellow} />
+      <Path d="M6 56 Q6 50 12 50 H108 Q114 50 114 56 V96 Q114 104 106 104 H14 Q6 104 6 96 Z" fill="#8A5E3B" />
+      <Path d="M11 58 Q11 55 14 55 H106 Q109 55 109 58 V94 Q109 99 104 99 H16 Q11 99 11 94 Z" fill="none" stroke="#FFF" strokeWidth={2.600} />
+      <Rect x={16} y={66} width={16} height={11} rx={3} fill={sign.red} /><Rect x={88} y={66} width={16} height={11} rx={3} fill={sign.red} />
+      <Rect x={41} y={72} width={38} height={18} rx={3} fill="#FFF" />
+      <T x={60} y={86.500} fontSize={14} fontFamily={black} fill={K} textAnchor="middle">PACK</T>
+    </G>
+  ),
+  ballpark: (
+    <G>
+      <Rect x={4} y={22} width={112} height={78} rx={11} fill={sign.greenLit} />
+      <Rect x={9} y={27} width={102} height={68} rx={7.500} fill="none" stroke="#FFF" strokeWidth={3} />
+      {['4', '2', '?'].map((d, i) => (
+        <G key={d}><Rect x={20 + i * 28} y={35} width={24} height={32} rx={4} fill={i === 2 ? sign.yellow : '#12181A'} /><T x={32 + i * 28} y={60} fontSize={25} fontFamily={black} fill={i === 2 ? K : '#FFF'} textAnchor="middle">{d}</T></G>
+      ))}
+      <Path d="M20 84 H100 M20 78 V90 M36 80 V88 M52 80 V88 M68 80 V88 M84 80 V88 M100 78 V90" stroke="#FFF" strokeWidth={3} strokeLinecap="round" />
+      <Path d="M71 72 L79 72 L75 81 Z" fill={sign.yellow} stroke={sign.yellow} strokeWidth={3} strokeLinejoin="round" />
+    </G>
+  ),
+  signs: (
+    <G>
+      <Path d="M54.500 5.500 Q60 0 65.500 5.500 L114.500 54.500 Q120 60 114.500 65.500 L65.500 114.500 Q60 120 54.500 114.500 L5.500 65.500 Q0 60 5.500 54.500 Z" fill="#FF9F1C" />
+      <Path d="M56.500 11.500 Q60 8 63.500 11.500 L108.500 56.500 Q112 60 108.500 63.500 L63.500 108.500 Q60 112 56.500 108.500 L11.500 63.500 Q8 60 11.500 56.500 Z" fill="none" stroke={K} strokeWidth={4} />
+      <Path d="M60 32 L98 49 L60 66 L22 49 Z" fill={K} stroke={K} strokeWidth={3} strokeLinejoin="round" />
+      <Path d="M38 61 V74 Q60 88 82 74 V61 L60 71 Z" fill={K} />
+      <Path d="M91 52 V74" stroke={K} strokeWidth={4} strokeLinecap="round" /><Circle cx={91} cy={77} r={4.600} fill={K} />
+    </G>
+  ),
+  cows: (
+    <G>
+      <Rect x={5} y={14} width={110} height={92} rx={13} fill="#5E9E3F" />
+      <Rect x={10} y={19} width={100} height={82} rx={9} fill="none" stroke="#FFF" strokeWidth={3} />
+      <Path d="M34 40 Q22 38 21 29 Q32 28 40 35 M86 40 Q98 38 99 29 Q88 28 80 35" fill="#FFF" stroke={K} strokeWidth={3} strokeLinejoin="round" />
+      <Path d="M36 44 Q36 30 60 30 Q84 30 84 44 Q84 58 79 70 Q76 90 60 90 Q44 90 41 70 Q36 58 36 44 Z" fill="#FFF" stroke={K} strokeWidth={3} />
+      <Path d="M38 40 Q42 31 56 31.500 Q58 46 48 55 Q39 54 38 40 Z" fill={K} />
+      <Path d="M40.500 72 Q46 64 60 64 Q74 64 79.500 72 Q76 88.500 60 88.500 Q44 88.500 40.500 72 Z" fill="#F4A7B4" />
+      <Circle cx={53} cy={76} r={2.800} fill="#B8566B" /><Circle cx={67} cy={76} r={2.800} fill="#B8566B" />
+      <Circle cx={49} cy={52} r={3.600} fill="#FFF" /><Circle cx={49} cy={52} r={2} fill={K} /><Circle cx={71} cy={52} r={3.600} fill={K} />
+    </G>
+  ),
 };
 
 /** The road sign that stands for a game. */

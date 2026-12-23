@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { paintById, type PaintId } from '../theme/colors';
+import { Topper, type TopperId } from './Topper';
 
 /**
  * Every player is a vehicle seen head-on, because a car's front already looks like a face:
@@ -119,15 +121,15 @@ const Mirrors = ({ l, r, y, c }: { l: number; r: number; y: number; c: Tone }) =
   </G>
 );
 
-type BodyProps = { c: Tone; mood: Mood; plate?: string };
+type BodyProps = { c: Tone; mood: Mood; plate?: string; /** Something else is tied to the roof. */ topped?: boolean };
 
-const Camper = ({ c, mood, plate }: BodyProps) => (
+const Camper = ({ c, mood, plate, topped }: BodyProps) => (
   <G>
     <Tires l={24} r={96} />
     {/* surfboards and a bag on the rack */}
     <Rect x={30} y={8} width={60} height={3} rx={1.5} fill={INK} />
-    <Path d="M28 7 Q28 1.5 36 1.5 H78 Q92 1.5 94 5 Q92 8.5 78 8.5 H36 Q28 8.5 28 7 Z" fill="#FFD75E" />
-    <Path d="M30 5 H92" stroke="#E8462F" strokeWidth={1.6} />
+    {!topped && <Path d="M28 7 Q28 1.5 36 1.5 H78 Q92 1.5 94 5 Q92 8.5 78 8.5 H36 Q28 8.5 28 7 Z" fill="#FFD75E" />}
+    {!topped && <Path d="M30 5 H92" stroke="#E8462F" strokeWidth={1.6} />}
     <Path d="M20 40 Q20 12 44 12 H76 Q100 12 100 40 V84 Q100 92 92 92 H28 Q20 92 20 84 Z" fill={c.base} />
     <Path d="M20 40 Q20 12 44 12 H76 Q100 12 100 40 V46 Q80 53 60 53 Q40 53 20 46 Z" fill="#FFFBF0" />
     <Path d="M20 78 H100 V84 Q100 92 92 92 H28 Q20 92 20 84 Z" fill={c.dark} />
@@ -269,14 +271,18 @@ const Scooter = ({ c, mood, plate }: BodyProps) => (
   </G>
 );
 
-const Cone = ({ c, mood, plate }: BodyProps) => (
+const Cone = ({ c, mood, plate, topped }: BodyProps) => (
   <G>
     <Tires l={24} r={96} />
     {/* the giant cone on the roof */}
+    {!topped && (
+      <G>
     <Path d="M50 9 L60 26 L70 9 Z" fill="#E9A95B" />
     <Path d="M53 9 L63 21 M57 9 L65.4 17.4 M67 9 L57 21 M63 9 L54.6 17.4" stroke="#C07F35" strokeWidth={1} />
     <Path d="M46 9 Q43 2 50 0 Q52 -8 61 -7 Q70 -7 71 0 Q78 2 74 9 Q71 12.6 67 10 Q63 13.6 60 10.4 Q56 13.6 53 10.2 Q49 12.6 46 9 Z" fill="#FFB3C8" />
     <Circle cx={62} cy={-7} r={3.6} fill="#E8462F" />
+      </G>
+    )}
     <Path d="M20 34 Q20 18 36 18 H84 Q100 18 100 34 V84 Q100 92 92 92 H28 Q20 92 20 84 Z" fill="#FFFBF0" />
     <Path d="M20 56 H100 V84 Q100 92 92 92 H28 Q20 92 20 84 Z" fill={c.base} />
     <Path d="M20 79 H100 V84 Q100 92 92 92 H28 Q20 92 20 84 Z" fill={c.dark} />
@@ -319,10 +325,15 @@ const bodies: Record<RideId, (p: BodyProps) => React.ReactElement> = {
   camper: Camper, bug: Bug, pickup: Pickup, bus: Bus, rig: Rig, scooter: Scooter, cone: Cone, racer: Racer,
 };
 
+/** Where the roof is, for tying things to it. */
+const roofs: Record<RideId, number> = { camper: 9, bug: 21, pickup: 17, bus: 7, rig: 5, scooter: 9, cone: 19, racer: 34 };
+/** Room above the car for whatever is on the roof. */
+const HEAD = 14;
+
 /** Raw vehicle group, for placing inside a larger drawing. */
-export const VehicleBody = ({ ride, paint, mood = 'idle', plate }: { ride: RideId; paint: PaintId; mood?: Mood; plate?: string }) => {
+export const VehicleBody = ({ ride, paint, mood = 'idle', plate, topped }: { ride: RideId; paint: PaintId; mood?: Mood; plate?: string; topped?: boolean }) => {
   const Body = bodies[ride] ?? Camper;
-  return <Body c={paintById(paint)} mood={mood} plate={plate} />;
+  return <Body c={paintById(paint)} mood={mood} plate={plate} topped={topped} />;
 };
 
 export const plateFor = (name: string) => {
@@ -333,6 +344,8 @@ export const plateFor = (name: string) => {
 type VehicleProps = {
   ride: RideId;
   paint: PaintId;
+  /** What is tied to the roof. */
+  top?: TopperId;
   size?: number;
   mood?: Mood;
   plate?: string;
@@ -341,7 +354,7 @@ type VehicleProps = {
   alive?: boolean;
 };
 
-export const Vehicle = React.memo(function Vehicle({ ride, paint, size = 96, mood = 'idle', plate, shadow = true, alive = false }: VehicleProps) {
+export const Vehicle = React.memo(function Vehicle({ ride, paint, top, size = 96, mood = 'idle', plate, shadow = true, alive = false }: VehicleProps) {
   const [blink, setBlink] = useState(false);
   useEffect(() => {
     if (!alive || mood !== 'idle') return;
@@ -358,10 +371,14 @@ export const Vehicle = React.memo(function Vehicle({ ride, paint, size = 96, moo
     next();
     return () => clearTimeout(t);
   }, [alive, mood]);
-  return (
-    <Svg width={size} height={size} viewBox="-2 -14 124 124">
+  // The topper may stick out above the box, so the car keeps its size and its place on the page.
+  const extra = top ? HEAD : 0;
+  const body = (
+    <Svg width={size} height={(size * (124 + extra)) / 124} viewBox={`-2 ${-14 - extra} 124 ${124 + extra}`} style={top ? { position: 'absolute', bottom: 0 } : undefined}>
       {shadow && <Ellipse cx={60} cy={105} rx={ride === 'scooter' ? 26 : 52} ry={4.6} fill="#000000" opacity={0.22} />}
-      <VehicleBody ride={ride} paint={paint} plate={plate} mood={blink && mood === 'idle' ? 'blink' : mood} />
+      <VehicleBody ride={ride} paint={paint} plate={plate} mood={blink && mood === 'idle' ? 'blink' : mood} topped={!!top} />
+      {top && <Topper id={top} x={60} y={(roofs[ride] ?? 9) + 1} s={ride === 'scooter' ? 0.8 : ride === 'rig' || ride === 'bus' ? 1.1 : 1.25} />}
     </Svg>
   );
+  return top ? <View style={{ width: size, height: size }}>{body}</View> : body;
 });
