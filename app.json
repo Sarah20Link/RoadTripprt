@@ -1,0 +1,57 @@
+{
+  "expo": {
+    "name": "RoadTripper",
+    "slug": "roadtripper",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.yourcompany.roadtripper",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#4DB3E6",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.yourcompany.roadtripper"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "name": "RoadTripper",
+      "shortName": "RoadTripper"
+    },
+    "scheme": "roadtripper",
+    "backgroundColor": "#1D2326",
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "backgroundColor": "#4DB3E6",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#0B1A33"
+          }
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-font"
+    ]
+  }
+}
