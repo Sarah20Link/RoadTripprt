@@ -29,7 +29,7 @@ writeFileSync(
 <head>
 <meta charset="utf-8">
 <title>RoadTripper</title>
-<meta name="claude:search" content="Playable preview of RoadTripper, a mobile app of road trip games: trivia, riddles, true or false, license plate spotting, road bingo, the alphabet game and more. Players drive cartoon cars with faces past road-sign shaped games, take turns on one phone or join a shared game with a code. Also known as a car games app, travel quiz or family road trip game.">
+<meta name="claude:search" content="Playable preview of RoadTripper, a mobile app of road trip games: trivia, riddles, true or false, closest guess, forehead words, license plate spotting, road bingo, cow counting and more. Players drive cartoon cars with faces past road-sign shaped games, take turns on one phone or join a shared game with a code. Also known as a car games app, travel quiz or family road trip game.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <style>
 html, body { height: 100%; margin: 0; background: #1d2326; overscroll-behavior: none; }

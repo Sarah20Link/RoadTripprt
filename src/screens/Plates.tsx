@@ -63,6 +63,7 @@ export function Plates() {
           <Txt v="title" size={30}>{Object.keys(plates).length}<Txt v="heading" size={18} soft> of {regions.length}</Txt></Txt>
         </View>
       </View>
+      {!Object.keys(plates).length && <Txt v="small" soft style={{ width: Math.min(pane, column), alignSelf: 'center', paddingHorizontal: 18 }}>Spot a license plate outside, then tap where it’s from.</Txt>}
       <Animated.View entering={FadeInUp.duration(320)} style={{ alignItems: 'center', ...(split ? { flex: 1, justifyContent: 'center' } : {}) }}>
         <Svg width={mapW} height={(mapW * MAP_H) / MAP_W} viewBox={`0 0 ${MAP_W} ${MAP_H}`}>
           {regions.map((r) => <Path key={`s${r.code}`} d={r.d} fill={ui.dark ? '#0A2229' : '#8FC3CE'} transform="translate(0 2.500)" />)}

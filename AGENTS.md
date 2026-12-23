@@ -34,7 +34,8 @@ Run lint and typecheck before declaring any task done.
 - Nothing talks to a server yet. Sign-in, purchases, ads and shared games are stand-ins behind the interfaces in `src/services/types.ts`.
 - Phones and tablets, upright and sideways: take sizes from `useTheme()` (`full`, `width`, `narrow`, `page`, `unit`, `split`). Never read the window size in a screen. Scenery uses `full`; signs, lists and buttons sit in `col`.
 - `Txt size` grows a little on tablets, `Txt px` is exact and belongs with artwork that is already multiplied by `unit`.
-- A new game: add it to `src/content/games.ts`, draw its sign in `src/art/GameSign.tsx`, and put it in a group in `src/screens/Home.tsx`. Question games also need a card kind in `src/engine/cards.ts`. Party games have a screen of their own and end on the shared `Results`.
+- A new game: add it to `src/content/games.ts`, draw its sign in `src/art/GameSign.tsx`, and put it in a group in `signposts` in the same `games.ts`, which feeds the home road and the All games list. Its `line` says what you do in it, in under 28 characters. Question games also need a card kind in `src/engine/cards.ts`. Party games have a screen of their own and end on the shared `Results`.
+- The tour points at `Mark` boxes (`src/ui/Mark.tsx`). If you move something it points at, move its mark too. Saved states in test scripts need `toured: true`, or the tour covers the screen.
 - Dealing and scoring live in `src/engine` and are shared by one-phone rounds and shared games. Change them there, not in a screen.
 - Every question needs a new, stable id. Saved data remembers which ones have been seen.
 - Never write a fact, clue or dare that invites a driver to look away, close their eyes or hold their breath.

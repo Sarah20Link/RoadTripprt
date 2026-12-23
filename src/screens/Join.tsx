@@ -60,7 +60,7 @@ export function Join() {
             <Vehicle ride={me.ride} paint={me.paint} top={me.top} plate={plateFor(me.name)} size={132 * unit} alive />
           </View>
           <Txt v="body" c="#E6E4DA" center style={{ maxWidth: narrow * 0.8, alignSelf: 'center' }}>Whoever opened the game has four letters and numbers on their screen.</Txt>
-          <Button label="Park here" disabled={code.length < 4} onPress={() => join()} />
+          <Button label="Join the game" disabled={code.length < 4} onPress={() => join()} />
           <Button tone="blue" label="Open a game instead" onPress={() => { back(); go('Setup', { game: 'mix', how: 'room' }); }} />
         </View>
       </View>

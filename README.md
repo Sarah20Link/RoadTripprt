@@ -2,13 +2,15 @@
 
 Games for everyone in the car.
 
-- **Out loud:** trivia, true or false, campfire riddles, would you rather, Ballpark (closest guess wins)
-- **Loud and silly:** Sun visor (guess the word on your forehead), Overheat (name one before it blows), Pack the trunk (a memory chain)
+- **Quiz games:** trivia, true or false, campfire riddles, would you rather, Ballpark (closest guess wins)
+- **Party games:** Sun visor (guess the word on your forehead), Overheat (name one before it blows), Pack the trunk (a memory chain)
 - **Out the window, always free:** plate hunt, road bingo, A to Z, My cows
 - **Puzzles:** motel mix-up, name that place, Sign school
 - **Every day:** a mixed quiz, and the Daily detour, the same five questions for everyone
 
 A **trip** keeps one score across all of them until you arrive, then hands out awards and a postcard. Little kids can have easier questions on their own turn.
+
+New players pick a car and land on the home road, where a five-stop tour (`src/ui/TourHost.tsx`) shows them around. It can be skipped, and replayed from Settings or All games. Signing up is offered at the finish line and in the garage, never before the first game.
 
 Built with Expo (React Native), for iPhone, iPad, and Android phones and tablets.
 

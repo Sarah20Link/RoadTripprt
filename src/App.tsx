@@ -19,6 +19,7 @@ import { Bingo } from './screens/Bingo';
 import { Cows } from './screens/Cows';
 import { Crew } from './screens/Crew';
 import { EditRide } from './screens/EditRide';
+import { Games } from './screens/Games';
 import { Garage } from './screens/Garage';
 import { Home } from './screens/Home';
 import { Join } from './screens/Join';
@@ -38,6 +39,7 @@ import { useApp } from './state/store';
 import { ThemeProvider, useTheme } from './theme/ThemeProvider';
 import { AdHost } from './ui/AdHost';
 import { TabBar } from './ui/TabBar';
+import { TourHost } from './ui/TourHost';
 
 const Stack = createNativeStackNavigator<Routes>();
 const Tab = createBottomTabNavigator();
@@ -74,6 +76,7 @@ export default function App() {
                 <Stack.Navigator initialRouteName={onboarded ? 'Tabs' : 'Welcome'} screenOptions={{ headerShown: false }}>
                   <Stack.Screen name="Welcome" component={Welcome} />
                   <Stack.Screen name="Tabs" component={Tabs} />
+                  <Stack.Screen name="Games" component={Games} />
                   <Stack.Screen name="Setup" component={Setup} />
                   <Stack.Screen name="Round" component={Round} />
                   <Stack.Screen name="Plates" component={Plates} />
@@ -93,6 +96,7 @@ export default function App() {
                   <Stack.Screen name="Postcard" component={PostcardScreen} />
                 </Stack.Navigator>
               </NavigationContainer>
+              <TourHost />
               <AdHost />
           </View>
           <Bar />

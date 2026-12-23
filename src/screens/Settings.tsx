@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { back, go, nav } from '../nav';
+import { back, go, home, nav } from '../nav';
 import { ads, auth, purchases } from '../services';
 import { TANK, today, useApp } from '../state/store';
+import { useTour } from '../state/tour';
 import { sign } from '../theme/colors';
 import { useTheme } from '../theme/ThemeProvider';
 import { Icon } from '../ui/Icon';
@@ -24,6 +25,9 @@ export function Settings() {
   return (
     <View style={{ flex: 1 }}>
       <Screen title="Settings">
+        <Group title="Help">
+          <Row label="Show me around" note="A short tour of the road" onPress={() => { home(); useTour.getState().start(); }} chevron last />
+        </Group>
         <Group title="In the car">
           <Toggle label="Read questions out loud" note="Reads each question as it appears" on={s.readAloud} onPress={() => set({ readAloud: !s.readAloud })} />
           <Toggle label="Sounds" on={s.sound} onPress={() => set({ sound: !s.sound })} />

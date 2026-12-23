@@ -4,6 +4,7 @@ import type { GameId, PlayMode } from './content/games';
 export type Routes = {
   Welcome: undefined;
   Tabs: undefined;
+  Games: undefined;
   Setup: { game: GameId; how?: 'solo' | 'one' | 'room' };
   Round: { game: GameId; mode: Exclude<PlayMode, 'room'>; count: number; topics: string[]; players: string[]; driverId: string | null };
   Plates: undefined;
@@ -27,10 +28,13 @@ export type Party = { players: string[]; driverId: string | null; count: number;
 
 export const nav = createNavigationContainerRef<Routes & { Play: undefined; Crew: undefined; Garage: undefined }>();
 
+/** Goes back to the tabs under the open screens. Without pop, every visit would stack another home road on top. */
+const tab = (screen: string) => (nav.navigate as (n: string, p?: object, o?: object) => void)('Tabs', { screen }, { pop: true });
+
 export function go(name: string, params?: object) {
   if (!nav.isReady()) return;
-  if (name === 'Garage' || name === 'Crew' || name === 'Play') (nav.navigate as (n: string, p?: object) => void)('Tabs', { screen: name });
+  if (name === 'Garage' || name === 'Crew' || name === 'Play') tab(name);
   else (nav.navigate as (n: string, p?: object) => void)(name, params);
 }
 export const back = () => (nav.canGoBack() ? nav.goBack() : go('Play'));
-export const home = () => (nav.navigate as (n: string, p?: object) => void)('Tabs', { screen: 'Play' });
+export const home = () => tab('Play');

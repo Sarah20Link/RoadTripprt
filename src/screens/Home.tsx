@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { Extrapolation, interpolate, runOnJS, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,17 +7,20 @@ import { Billboard } from '../art/Billboard';
 import { GameSign } from '../art/GameSign';
 import { HORIZON, makeRoad, NODE_GAP, RoadMap, SWING, type Node } from '../art/RoadMap';
 import { plateFor, Vehicle } from '../art/Vehicle';
-import { gameById, type GameId } from '../content/games';
+import { gameById, openGame, signposts, type GameId } from '../content/games';
 import { whereOnRoute } from '../content/route';
 import { tripDay } from '../content/trip';
 import { go } from '../nav';
 import { buzz, play } from '../services/feel';
+import { useIsFocused } from '@react-navigation/native';
 import { fuelLeft, showsAds, today, useApp, type Player } from '../state/store';
+import { stops, useSurprise, useTour } from '../state/tour';
 import { sign } from '../theme/colors';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Biome } from '../theme/time';
 import { FuelGauge } from '../ui/FuelGauge';
 import { Icon } from '../ui/Icon';
+import { Mark } from '../ui/Mark';
 import { Odometer } from '../ui/Odometer';
 import { Press } from '../ui/Press';
 import { SignBoard } from '../ui/SignBoard';
@@ -25,21 +28,12 @@ import { Txt } from '../ui/Txt';
 import { TAB_H } from '../ui/TabBar';
 import { streakNow } from '../ui/Week';
 
-const groups: { title: string; ids: GameId[] }[] = [
-  { title: 'Out loud', ids: ['trivia', 'truefalse', 'riddles', 'rather', 'ballpark'] },
-  { title: 'Loud and silly', ids: ['visor', 'overheat', 'trunk'] },
-  { title: 'Out the window', ids: ['plates', 'bingo', 'alphabet', 'cows'] },
-  { title: 'Puzzles', ids: ['marquee', 'shapes', 'signs'] },
-];
 const nextBiome: Record<Biome, Biome[]> = {
   plains: ['plains', 'desert', 'forest', 'coast'],
   desert: ['desert', 'forest', 'coast', 'plains'],
   forest: ['forest', 'coast', 'plains', 'desert'],
   coast: ['coast', 'plains', 'desert', 'forest'],
 };
-
-const lookouts = { plates: 'Plates', bingo: 'Bingo', alphabet: 'Alphabet', cows: 'Cows' } as const;
-const openGame = (id: GameId) => go(id in lookouts ? lookouts[id as 'plates'] : 'Setup', { game: id });
 
 /** Where the first game stands. The daily detour and the trip have their signs just before it. */
 const FIRST = 606;
@@ -57,7 +51,7 @@ function phoneLayout(ads: boolean) {
   let y = FIRST;
   let side: -1 | 1 = -1;
   let ad: { x: number; y: number } | null = null;
-  groups.forEach((g, gi) => {
+  signposts.forEach((g, gi) => {
     if (gi > 0) y += 34;
     starts.push(gi === 0 ? HORIZON : y - NODE_GAP / 2 - 26);
     heads.push({ title: g.title, y: y - 98, cx: side === -1 ? 308 : 82 });
@@ -73,7 +67,7 @@ function phoneLayout(ads: boolean) {
   });
   // The billboard is a sign too, so the road bends around it.
   const bends: Node[] = nodes.map((n) => ({ y: n.y, side: n.side, x: 195 - n.side * SWING }));
-  if (ad) bends.splice(groups[0].ids.length, 0, { y: (ad as { y: number }).y + 74, side: -1, x: 303 });
+  if (ad) bends.splice(signposts[0].ids.length, 0, { y: (ad as { y: number }).y + 74, side: -1, x: 303 });
   return { nodes, heads, starts, bends, ad: ad as { x: number; y: number } | null, end: y - 40, w: 390 };
 }
 
@@ -87,7 +81,7 @@ function tabletLayout(ads: boolean) {
   let y = FIRST + 26;
   let row = 0;
   let ad: { x: number; y: number } | null = null;
-  groups.forEach((g, gi) => {
+  signposts.forEach((g, gi) => {
     if (gi > 0) y += 66;
     starts.push(gi === 0 ? HORIZON : y - NODE_GAP / 2 - 62);
     heads.push({ title: g.title, y: y - 122, cx: 110 });
@@ -160,7 +154,7 @@ export function Home() {
   });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const surprise = () => {
+  const surprise = useEffectEvent(() => {
     if (picking) return;
     const can = nodes.filter((n) => (gameById(n.id).min ?? 1) <= convoy.length && gameById(n.id).kind !== 'lookout');
     const pick = can[Math.floor(Math.random() * can.length)];
@@ -171,9 +165,31 @@ export function Home() {
       setPicking(false);
       play('honk');
       buzz('medium');
-      openGame(pick.id);
+      openGame(pick.id, go);
     }, 1050);
-  };
+  });
+  const asked = useSurprise((s) => s.asked);
+  const heard = useRef(asked);
+  useEffect(() => {
+    if (heard.current === asked) return;
+    heard.current = asked;
+    const t = setTimeout(surprise, 320);
+    return () => clearTimeout(t);
+  }, [asked]);
+
+  // The tour shows itself once, and drives down the road for the stop about the signs.
+  const focused = useIsFocused();
+  const toured = useApp((s) => s.toured);
+  const at = useTour((s) => s.at);
+  useEffect(() => {
+    if (toured || !focused) return;
+    const t = setTimeout(() => useTour.getState().start(), 650);
+    return () => clearTimeout(t);
+  }, [toured, focused]);
+  const show = useEffectEvent((n: number) => map.current?.scrollTo({ y: stops[n] === 'sign' ? Math.max(0, top + nodes[1].y * unit - height * 0.36) : 0, animated: true }));
+  useEffect(() => {
+    if (at !== null) show(at);
+  }, [at, full, height]);
 
   return (
     <View style={{ flex: 1, backgroundColor: '#4DB3E6' }}>
@@ -221,7 +237,7 @@ export function Home() {
             <Press
               key={n.id}
               accessibilityLabel={`${g.name}. ${g.line}`}
-              onPress={() => openGame(g.id)}
+              onPress={() => openGame(g.id, go)}
               style={{ position: 'absolute', top: top + (n.y - 84) * unit, left: x0 + (n.cx - 93) * unit, width: 186 * unit, alignItems: 'center' }}
             >
               <View style={{ position: 'absolute', bottom: -13 * unit, width: 7 * unit, height: 90 * unit, backgroundColor: '#8B9694' }}>
@@ -233,25 +249,29 @@ export function Home() {
               <View style={{ zIndex: 1, marginTop: -3 * unit, backgroundColor: '#FFF', borderRadius: 8, padding: 3 }}>
                 <View style={{ borderWidth: 2, borderColor: '#1A1F1D', borderRadius: 5.5, paddingHorizontal: 9, paddingTop: 5, paddingBottom: 3 }}>
                   <Txt v="label" px={16.5 * Math.max(1, unit * 0.94)} c="#1A1F1D" center numberOfLines={1}>{g.name}</Txt>
+                  <Txt v="tiny" px={12.5 * Math.max(1, unit * 0.94)} c="#4A5551" center numberOfLines={1}>{g.line}</Txt>
                 </View>
               </View>
+              {n === nodes[1] && <Mark id="sign" style={{ left: 4 * unit, right: 4 * unit }} />}
             </Press>
           );
         })}
+        <Mark id="extras" style={{ top: top + (EARLY - 88) * unit, bottom: undefined, right: undefined, left: x0 + (w > 390 ? 34 : 13) * unit, width: (w - (w > 390 ? 68 : 26)) * unit, height: 126 * unit }} />
       </Animated.ScrollView>
 
-      <Press sound={null} onPress={surprise} accessibilityLabel="Surprise me. Drives to a random game" style={{ position: 'absolute', right: 14, bottom: TAB_H + insets.bottom + 14 }}>
-        <View style={{ backgroundColor: sign.yellowDeep, borderRadius: 17, paddingBottom: 4 }}>
-          <View style={{ backgroundColor: sign.yellow, borderRadius: 17, padding: 4 }}>
+      <Press onPress={() => go('Games')} accessibilityLabel="All games" style={{ position: 'absolute', right: 14, bottom: TAB_H + insets.bottom + 14 }}>
+        <View style={{ backgroundColor: '#C9CEC9', borderRadius: 17, paddingBottom: 4 }}>
+          <View style={{ backgroundColor: '#FFF', borderRadius: 17, padding: 4 }}>
             <View style={{ borderWidth: 2, borderColor: 'rgba(26,31,29,0.85)', borderRadius: 13, height: 44, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Icon name="shuffle" size={22} color="#1A1F1D" stroke={2.8} />
-              {!short && <Txt v="label" size={16} c="#1A1F1D" style={{ top: 1 }}>Surprise me</Txt>}
+              <Icon name="list" size={22} color="#1A1F1D" stroke={2.8} />
+              {!short && <Txt v="label" size={16} c="#1A1F1D" style={{ top: 1 }}>All games</Txt>}
             </View>
           </View>
         </View>
       </Press>
 
       <View pointerEvents="box-none" style={{ position: 'absolute', top: top + 8, left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Mark id="miles" />
         <Press onPress={() => go('Toll')} accessibilityLabel={left === Infinity ? 'Unlimited rounds' : `${left} rounds left today`} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF', borderRadius: 14, height: 44, paddingLeft: 6, paddingRight: 12, gap: 6 }}>
           <FuelGauge left={left} size={44} />
           <Txt v="label" size={15} c="#1A1F1D" style={{ top: 1 }}>{left === Infinity ? 'Unlimited' : left === 1 ? '1 round left' : `${left} rounds left`}</Txt>
@@ -320,15 +340,14 @@ function Gantry({ top, unit, w, left, crewCount }: { top: number; unit: number; 
       ))}
       <Press sound="honk" accessibilityLabel="Road trip quiz. A bit of everything" onPress={() => go('Setup', { game: 'mix' })} style={{ position: 'absolute', left: u(24), top: u(6), width: u(w - 56 - side), height: u(134) }}>
         <SignPanel color={sign.green} edge={sign.greenDeep}>
-          <Txt v="title" px={(wide ? 37 : 29) * unit} c="#FFF" style={{ letterSpacing: -0.5 }}>{wide ? 'Road trip quiz' : 'Road trip\nquiz'}</Txt>
-          <View style={{ position: 'absolute', right: u(12), top: u(10) }}>
-            <GameArrow size={u(40)} />
-          </View>
+          <Txt v="title" px={(wide ? 37 : 26) * unit} c="#FFF" numberOfLines={1} style={{ letterSpacing: -0.5 }}>Road trip quiz</Txt>
+          <Txt v="label" px={(wide ? 18 : 15.5) * unit} c="#FFF" numberOfLines={1}>{gameById('mix').line}</Txt>
           <View style={{ marginTop: 'auto', alignSelf: 'stretch', backgroundColor: sign.yellow, borderRadius: 8, height: u(36), flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
             <Icon name="play" size={16 * unit} color="#1A1F1D" />
             <Txt v="label" px={17 * unit} c="#1A1F1D" style={{ top: 1 }}>{crewCount > 1 ? `Play with ${crewCount}` : 'Start a round'}</Txt>
           </View>
         </SignPanel>
+        <Mark id="quiz" />
       </Press>
       <Press accessibilityLabel="Join a game with a code" onPress={() => go('Join')} style={{ position: 'absolute', right: u(24), top: u(6), width: u(side), height: u(134) }}>
         <SignPanel color={sign.blue} edge={sign.blueDeep} center>
@@ -345,12 +364,6 @@ const SignPanel = ({ color, edge, children, center }: { color: string; edge: str
     <View style={{ flex: 1, backgroundColor: color, borderRadius: 13, padding: 4 }}>
       <View style={{ flex: 1, borderRadius: 9.5, borderWidth: 2.5, borderColor: '#FFF', padding: 9, ...(center ? { alignItems: 'center', justifyContent: 'center' } : {}) }}>{children}</View>
     </View>
-  </View>
-);
-
-const GameArrow = ({ size }: { size: number }) => (
-  <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#FFF', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '90deg' }] }}>
-    <Icon name="next" size={size * 0.72} color={sign.green} stroke={4} />
   </View>
 );
 

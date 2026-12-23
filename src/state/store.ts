@@ -53,6 +53,10 @@ export const HERD = 100;
 
 type Data = {
   onboarded: boolean;
+  /** Has seen, or skipped, the tour of the home road. */
+  toured: boolean;
+  /** Keeps topics and length open on the page before a game, for people who like to set them. */
+  moreOpen: boolean;
   me: Player;
   account: Account | null;
   crew: Player[];
@@ -118,6 +122,8 @@ const emptyStats: Stats = { rounds: 0, answered: 0, right: 0, bestStreak: 0, byG
 
 const start = (): Data => ({
   onboarded: false,
+  toured: false,
+  moreOpen: false,
   me: { id: 'me', name: '', ride: 'camper', paint: 'red' },
   account: null,
   crew: [],

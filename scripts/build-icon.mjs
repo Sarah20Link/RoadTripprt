@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-await page.addInitScript(() => localStorage.setItem('roadtripper.v1', JSON.stringify({ state: { onboarded: true, me: { id: 'me', name: '', ride: 'camper', paint: 'red' }, settings: { light: 'day' } }, version: 1 })));
+await page.addInitScript(() => localStorage.setItem('roadtripper.v1', JSON.stringify({ state: { onboarded: true, toured: true, me: { id: 'me', name: '', ride: 'camper', paint: 'red' }, settings: { light: 'day' } }, version: 1 })));
 await page.goto(process.env.URL ?? 'http://localhost:8090');
 await page.waitForTimeout(1500);
 await page.evaluate(() => globalThis.rt.go('EditRide', { id: 'me' }));

@@ -22,7 +22,7 @@ const cast: Player[] = [
   { id: 'c', name: 'Yes', ride: 'rig', paint: 'blue' },
 ];
 
-/** First run: a look at the road, then straight into the paint shop, then the license office. */
+/** First run: a look at the road, then the paint shop, then out on the road. Signing up can wait until there are miles to keep. */
 export function Welcome() {
   const insets = useSafeAreaInsets();
   const { full, height, unit, phase, col, narrow } = useTheme();
@@ -35,7 +35,7 @@ export function Welcome() {
 
   const done = () => {
     useApp.getState().set({ onboarded: true, me: { id: 'me', name: name.trim(), ride, paint } });
-    nav.reset({ index: 1, routes: [{ name: 'Tabs' }, { name: 'SignUp' }] } as never);
+    nav.reset({ index: 0, routes: [{ name: 'Tabs' }] } as never);
   };
 
   if (shop)
@@ -51,7 +51,7 @@ export function Welcome() {
           title="Pick your ride"
           nameLabel="Your first name"
           onBack={() => setShop(false)}
-          footer={<Button label="Drive it out" sound="honk" disabled={!name.trim()} onPress={done} />}
+          footer={<Button label={name.trim() ? 'Drive it out' : 'Type your name first'} sound="honk" disabled={!name.trim()} onPress={done} />}
         />
       </Animated.View>
     );

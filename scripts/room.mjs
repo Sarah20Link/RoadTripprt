@@ -11,7 +11,7 @@ const open = async (name, ride, paint) => {
   const errs = [];
   page.on('pageerror', (e) => console.log(name, 'PAGEERROR', e.message.slice(0, 300)));
   page.on('console', (m) => m.type() === 'error' && !/esponder/.test(m.text()) && errs.push(m.text().slice(0, 300)));
-  await page.addInitScript((me) => localStorage.setItem('roadtripper.v1', JSON.stringify({ state: { onboarded: true, me, plan: 'unlimited', settings: { sound: false, light: 'day' } }, version: 1 })), { id: 'me', name, ride, paint });
+  await page.addInitScript((me) => localStorage.setItem('roadtripper.v1', JSON.stringify({ state: { onboarded: true, toured: true, me, plan: 'unlimited', settings: { sound: false, light: 'day' } }, version: 1 })), { id: 'me', name, ride, paint });
   await page.goto(url);
   await page.waitForTimeout(1500);
   return { page, errs };

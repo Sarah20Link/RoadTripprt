@@ -53,6 +53,14 @@ export function Setup({ route }: NativeStackScreenProps<Routes, 'Setup'>) {
   const hasLengths = !daily && g.id !== 'trunk';
   const lengthTitle = g.id === 'visor' ? 'Turns each' : g.id === 'overheat' ? 'Rounds' : perPlayer ? 'Questions each' : 'Questions';
   const [len, setLen] = useState(g.id === 'visor' ? 0 : 1);
+  const open = useApp((s) => s.moreOpen);
+  const readable = canRead && how === 'one' && people.length > 1;
+  // What the round will be like, in a few words, so nobody has to open the rest to start.
+  const summary = [
+    readable && (style === 'pass' ? 'Take turns' : 'Quizmaster'),
+    topicList.length > 0 && (topics.length === 0 ? (g.id === 'visor' ? 'all words' : 'all topics') : topicList.filter((t) => topics.includes(t.id)).map((t) => t.name).join(', ')),
+    hasLengths && `${lengths[len]} ${unitFor(g.id, lengths[len])}${perPlayer || g.id === 'visor' ? ' each' : ''}`,
+  ].filter(Boolean).join(', ');
   const alone = how === 'one' && people.length < 2;
 
   const start = () => {
@@ -104,7 +112,7 @@ export function Setup({ route }: NativeStackScreenProps<Routes, 'Setup'>) {
           sound="honk"
           disabled={daily && doneToday}
           label={daily ? (doneToday ? 'Done for today' : 'Take the detour') : alone ? 'Add a friend first' : how === 'room' ? 'Open a game' : 'Start the engine'}
-          note={daily ? (doneToday ? 'A new one at midnight' : 'Always free') : how === 'room' ? 'You get a code to share' : left === Infinity ? 'Unlimited rounds' : left === 0 ? 'Your tank is empty' : `Uses 1 of ${left} ${left === 1 ? 'round' : 'rounds'} left today`}
+          note={daily ? (doneToday ? 'A new one at midnight' : 'Always free') : alone ? 'This one needs two or more people' : how === 'room' ? 'You get a code to share' : left === Infinity ? 'Unlimited rounds' : left === 0 ? 'Your tank is empty' : `Uses 1 of ${left} ${left === 1 ? 'round' : 'rounds'} left today`}
           onPress={alone ? () => go('EditRide', { id: 'new' }) : start}
         />
       }
@@ -168,8 +176,22 @@ export function Setup({ route }: NativeStackScreenProps<Routes, 'Setup'>) {
                   {driverId && people.some((p) => p.id === driverId) && <Txt v="small" soft>{party ? `The ${device} never goes to the driver. They play out loud and a passenger does the tapping.` : `The ${device} never goes to the driver. A passenger reads the question out and taps the answer.`}</Txt>}
                 </View>
               )}
+            </Animated.View>
+          )}
 
-              {canRead && people.length > 1 && (
+          {!!summary && (
+            <View style={{ gap: 22 }}>
+              <Press onPress={() => setApp({ moreOpen: !open })} accessibilityState={{ expanded: open }} accessibilityLabel={`Round options. ${summary}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, backgroundColor: ui.card, paddingHorizontal: 14, paddingVertical: 12 }}>
+                <Icon name="gear" size={24} color={ui.ink} />
+                <View style={{ flex: 1 }}>
+                  <Txt v="label" size={17}>Round options</Txt>
+                  <Txt v="small" soft numberOfLines={2}>{summary[0]?.toUpperCase() + summary.slice(1)}</Txt>
+                </View>
+                <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}><Icon name="next" size={20} color={ui.faint} /></View>
+              </Press>
+              {open && (
+                <Animated.View entering={FadeInDown.duration(220)} style={{ gap: 22 }}>
+              {readable && (
                 <View style={{ gap: 10 }}>
                   <Row title="How do you want to play?" />
                   <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -178,9 +200,6 @@ export function Setup({ route }: NativeStackScreenProps<Routes, 'Setup'>) {
                   </View>
                 </View>
               )}
-            </Animated.View>
-          )}
-
           {topicList.length > 0 && (
             <View style={{ gap: 10 }}>
               <Row title={g.id === 'visor' ? 'Words' : 'Topics'} />
@@ -201,10 +220,16 @@ export function Setup({ route }: NativeStackScreenProps<Routes, 'Setup'>) {
               ))}
             </View>
           </View>}
+                </Animated.View>
+              )}
+            </View>
+          )}
         </View>
     </HeroPage>
   );
 }
+
+const unitFor = (id: string, n: number) => (id === 'visor' ? (n === 1 ? 'turn' : 'turns') : id === 'overheat' ? 'rounds' : 'questions');
 
 const Row = ({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) => {
   const { phase } = useTheme();
