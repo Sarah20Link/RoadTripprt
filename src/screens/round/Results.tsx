@@ -7,7 +7,9 @@ import { Backdrop } from '../../art/Backdrop';
 import { StickerArt } from '../../art/Sticker';
 import { plateFor, Vehicle } from '../../art/Vehicle';
 import { gameById, type GameId, type PlayMode } from '../../content/games';
+import { townsBetween } from '../../content/route';
 import { stickers, type StickerId } from '../../content/stickers';
+import { lineFor, voices } from '../../content/voices';
 import { go, home, type Routes } from '../../nav';
 import { ads } from '../../services';
 import { play } from '../../services/feel';
@@ -15,6 +17,8 @@ import { replay } from '../../services/fuel';
 import { formatMiles, useApp, type Player } from '../../state/store';
 import { useTheme } from '../../theme/ThemeProvider';
 import { scenePalette } from '../../theme/time';
+import { Arrival } from '../../ui/Arrival';
+import { Bubble } from '../../ui/Bubble';
 import { Button } from '../../ui/Button';
 import { Odometer } from '../../ui/Odometer';
 import { Txt } from '../../ui/Txt';
@@ -45,6 +49,8 @@ export function Results({ game, mode, players, tally, qids, params, meId = 'me',
   const units = useApp((s) => s.settings.units);
   const total = useApp((s) => s.miles);
   const [fresh, setFresh] = useState<StickerId[]>([]);
+  const [towns, setTowns] = useState<ReturnType<typeof townsBetween>>([]);
+  const [mood] = useState(() => Math.floor(Math.random() * 100));
   const banked = useRef(false);
   const g = gameById(game);
   const ranked = [...players].sort((a, b) => tally.miles[b.id] - tally.miles[a.id]);
@@ -75,6 +81,9 @@ export function Results({ game, mode, players, tally, qids, params, meId = 'me',
       players: players.map((p) => ({ id: p.id === meId ? 'me' : p.id, name: p.name, miles: tally.miles[p.id], right: tally.right[p.id] ?? 0 })),
       qids,
     });
+    const now = useApp.getState();
+    setTowns(townsBetween(now.arrived, now.miles));
+    now.set({ arrived: now.miles });
     play('win');
     if (got.length) setTimeout(() => { setFresh(got); play('sticker'); }, 900);
   }, [game, meId, mine, mode, players, qids, rights, solo, tally]);
@@ -92,6 +101,7 @@ export function Results({ game, mode, players, tally, qids, params, meId = 'me',
   const headline = said ?? (solo
     ? tally.answered === 0 ? 'Round over' : tally.right[players[0].id] === qids.length ? 'Not one wrong turn' : `${tally.right[players[0].id]} of ${qids.length} right`
     : game === 'rather' ? 'Friendships intact' : top === 0 ? 'Nobody left the start' : tie ? 'Dead heat' : `${ranked[0].name} ${ranked[0].id === 'me' && ranked[0].name === 'You' ? 'win' : 'wins'}`);
+  const voice = voices[ranked[0].ride] ?? voices.camper;
   const laneH = 300 * unit;
 
   return (
@@ -110,6 +120,10 @@ export function Results({ game, mode, players, tally, qids, params, meId = 'me',
         </View>
 
         <View style={{ ...col, paddingHorizontal: 16, paddingTop: 16, gap: 14 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginVertical: -4 }}>
+            <Vehicle ride={ranked[0].ride} paint={ranked[0].paint} top={ranked[0].top} size={74} plate=" " mood={top > 0 ? 'happy' : 'idle'} alive />
+            <Bubble beside text={lineFor(top > 0 ? voice.good : voice.flat, mood)} px={17} style={{ flex: 1 }} />
+          </View>
           <Animated.View entering={FadeInDown.delay(160).duration(300)} style={{ backgroundColor: ui.card, borderRadius: 20, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <Odometer value={units === 'km' ? total * 1.609344 : total} size={25} />
             <View style={{ flex: 1 }}>
@@ -118,6 +132,7 @@ export function Results({ game, mode, players, tally, qids, params, meId = 'me',
             </View>
           </Animated.View>
 
+          {towns.length > 0 && <Arrival towns={towns} />}
           {game === 'daily' && <Week />}
           <TripStanding />
 

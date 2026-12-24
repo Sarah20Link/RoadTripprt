@@ -8,7 +8,14 @@ const sources = {
   tap: require('../../assets/sfx/tap.wav'),
   right: require('../../assets/sfx/right.wav'),
   wrong: require('../../assets/sfx/wrong.wav'),
-  honk: require('../../assets/sfx/honk.wav'),
+  camper: require('../../assets/sfx/horn-camper.wav'),
+  bug: require('../../assets/sfx/horn-bug.wav'),
+  pickup: require('../../assets/sfx/horn-pickup.wav'),
+  bus: require('../../assets/sfx/horn-bus.wav'),
+  rig: require('../../assets/sfx/horn-rig.wav'),
+  scooter: require('../../assets/sfx/horn-scooter.wav'),
+  cone: require('../../assets/sfx/horn-cone.wav'),
+  racer: require('../../assets/sfx/horn-racer.wav'),
   tick: require('../../assets/sfx/tick.wav'),
   win: require('../../assets/sfx/win.wav'),
   sticker: require('../../assets/sfx/sticker.wav'),
@@ -17,11 +24,14 @@ const sources = {
   blow: require('../../assets/sfx/blow.wav'),
 } as const;
 
-export type Sound = keyof typeof sources;
-const players = new Map<Sound, AudioPlayer>();
+/** Honk is whatever horn is on your own car. */
+export type Sound = keyof typeof sources | 'honk';
+const players = new Map<keyof typeof sources, AudioPlayer>();
 
-export function play(name: Sound) {
-  if (!useApp.getState().settings.sound) return;
+export function play(sound: Sound) {
+  const { settings, me } = useApp.getState();
+  if (!settings.sound) return;
+  const name = sound === 'honk' ? (me.ride in sources ? me.ride : 'camper') : sound;
   try {
     let p = players.get(name);
     if (!p) {

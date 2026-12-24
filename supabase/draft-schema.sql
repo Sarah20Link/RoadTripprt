@@ -60,6 +60,8 @@ create table public.postcards (
   destination text not null check (char_length(destination) between 1 and 22),
   scene text not null check (scene in ('plains', 'desert', 'forest', 'coast')),
   riders jsonb not null,
+  -- What people said on the way: [{ text, by, at }]. Private to the owner, like the rest of the card.
+  quotes jsonb not null default '[]',
   rounds integer not null default 0,
   started_at timestamptz not null,
   ended_at timestamptz not null default now()

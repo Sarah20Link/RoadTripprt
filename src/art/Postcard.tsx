@@ -78,6 +78,14 @@ const Postmark = ({ at, size, right, top }: { at: number; size: number; right: n
   );
 };
 
+/** Something somebody said, and who it was. */
+export const Said = ({ text, by }: { text: string; by: string }) => (
+  <View accessible accessibilityLabel={`${by} said: ${text}`} style={{ borderLeftWidth: 4, borderColor: sign.yellow, paddingLeft: 12 }}>
+    <Txt v="strong" size={17.5}>{`“${text}”`}</Txt>
+    <Txt v="small" soft>{by}</Txt>
+  </View>
+);
+
 /** What the back of the card says: when, how far, and what everybody won. */
 export function PostcardBack({ card, width, miles }: { card: Card; width: number; miles: (n: number) => string }) {
   const { ui } = useTheme();
@@ -95,6 +103,12 @@ export function PostcardBack({ card, width, miles }: { card: Card; width: number
           <Txt v="label" size={17}>{miles(r.miles)}</Txt>
         </View>
       ))}
+      {!!card.quotes?.length && (
+        <View style={{ borderTopWidth: 1, borderColor: ui.line, paddingTop: 14, marginTop: 4, gap: 12 }}>
+          <Txt v="heading" size={18}>Overheard in the car</Txt>
+          {card.quotes.map((q) => <Said key={q.at} text={q.text} by={q.by} />)}
+        </View>
+      )}
     </View>
   );
 }

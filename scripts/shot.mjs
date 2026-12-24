@@ -12,7 +12,7 @@ const run = async (step) => {
   const say = (t) => { if (!seen.has(t)) { seen.add(t); console.log(`[${step.name}]`, t); } };
   page.on('console', (m) => m.type() === 'error' && say(m.text().slice(0, 400)));
   page.on('pageerror', (e) => say('PAGEERROR ' + e.message.slice(0, 500)));
-  if (step.hour != null) await page.clock.setSystemTime(new Date(2027, 5, 12, step.hour, 0));
+  if (step.hour != null) await page.clock.setSystemTime(new Date(2027, ...(step.date ?? [5, 12]), step.hour, 0));
   if (step.state) await page.addInitScript((s) => { if (!localStorage.getItem('roadtripper.v1')) localStorage.setItem('roadtripper.v1', JSON.stringify({ state: s, version: 1 })); }, step.state);
   await page.goto(process.env.URL ?? 'http://localhost:8090', { waitUntil: 'load' });
   await page.waitForTimeout(step.boot ?? 1500);
@@ -39,7 +39,7 @@ const run = async (step) => {
       }
       else if (op === 'click') await page.mouse.click(a, b);
       else if (op === 'go') { await page.evaluate(([n, q]) => globalThis.rt.go(n, q), [a, b]); await page.waitForTimeout(700); }
-      else if (op === 'type') await page.locator('input').locator('visible=true').nth(b ?? 0).fill(a);
+      else if (op === 'type') await page.locator('input, textarea').locator('visible=true').nth(b ?? 0).fill(a);
       else if (op === 'wait') await page.waitForTimeout(a);
       else if (op === 'scroll') { await page.mouse.move(195, 500); await page.mouse.wheel(0, a); await page.waitForTimeout(250); }
       else if (op === 'drag') { await page.mouse.move(195, 180); await page.mouse.down(); await page.mouse.move(195 + a, 180, { steps: 12 }); if (b) await page.mouse.up(); await page.waitForTimeout(100); }

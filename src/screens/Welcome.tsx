@@ -51,7 +51,7 @@ export function Welcome() {
           title="Pick your ride"
           nameLabel="Your first name"
           onBack={() => setShop(false)}
-          footer={<Button label={name.trim() ? 'Drive it out' : 'Type your name first'} sound="honk" disabled={!name.trim()} onPress={done} />}
+          footer={<Button label={name.trim() ? 'Drive it out' : 'Type your name first'} sound={ride} disabled={!name.trim()} onPress={done} />}
         />
       </Animated.View>
     );

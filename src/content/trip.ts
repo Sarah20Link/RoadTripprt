@@ -16,12 +16,16 @@ export type Trip = {
   miles: Record<string, number>;
   right: Record<string, number>;
   spots: Record<string, number>;
+  /** Funny and lovely things people said on the way. */
+  quotes?: Quote[];
 };
+export type Quote = { text: string; by: string; at: number };
+export const QUOTE_MAX = 90;
 export const emptyTrip = (id: string, to: string, biome: Biome): Trip => ({ id, to, biome, startedAt: Date.now(), rounds: 0, miles: {}, right: {}, spots: {} });
 
 export type Rider = { name: string; ride: RideId; paint: PaintId; top?: TopperId; miles: number; award: string };
 /** What is left of a trip when it is over. It keeps its own copy of everyone, so it never changes later. */
-export type Postcard = { id: string; to: string; biome: Biome; startedAt: number; endedAt: number; rounds: number; riders: Rider[] };
+export type Postcard = { id: string; to: string; biome: Biome; startedAt: number; endedAt: number; rounds: number; riders: Rider[]; quotes?: Quote[] };
 
 const fun = ['Snack captain', 'Best co-pilot', 'Mood maker', 'Chief navigator', 'Loudest guesser', 'Window seat hero', 'Playlist boss', 'Nap champion', 'Joke department'];
 

@@ -91,7 +91,7 @@ export function Visor({ route }: NativeStackScreenProps<Routes, 'Visor'>) {
               {double && <Txt v="label" c={sign.redDeep} center>Last lap. Every word pays double.</Txt>}
             </Animated.View>
             <Demo player={player} unit={unit * (height < 700 ? 0.8 : 1)} driving={driving} />
-            <Button label={driving ? 'Ready to hold it up' : `I’m ${player.name}`} sound="honk" onPress={() => setStage('count')} />
+            <Button label={driving ? 'Ready to hold it up' : `I’m ${player.name}`} sound={player.ride} onPress={() => setStage('count')} />
           </View>
         ) : (
           <View style={{ flex: 1, paddingTop: 18, gap: 14 }}>

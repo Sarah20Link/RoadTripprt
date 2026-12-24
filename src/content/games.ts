@@ -1,7 +1,7 @@
 import type { Biome } from '../theme/time';
 import { sign } from '../theme/colors';
 
-export type GameId = 'mix' | 'trivia' | 'truefalse' | 'riddles' | 'rather' | 'plates' | 'bingo' | 'alphabet' | 'marquee' | 'shapes' | 'daily' | 'visor' | 'overheat' | 'trunk' | 'ballpark' | 'signs' | 'cows';
+export type GameId = 'mix' | 'trivia' | 'truefalse' | 'riddles' | 'rather' | 'plates' | 'bingo' | 'alphabet' | 'marquee' | 'shapes' | 'daily' | 'visor' | 'overheat' | 'trunk' | 'ballpark' | 'signs' | 'cows' | 'slowlane';
 export type PlayMode = 'solo' | 'pass' | 'reader' | 'room';
 
 export type Game = {
@@ -38,18 +38,19 @@ export const games: Game[] = [
   { id: 'overheat', name: 'Overheat', line: 'Answer before time is up', how: 'Say something that fits, then it’s the next person’s turn. Whoever is up when the engine boils over gets no miles.', color: '#3A4448', deep: '#20282B', on: '#FFFFFF', biome: 'desert', kind: 'party', modes: ['pass'], min: 2 },
   { id: 'trunk', name: 'Pack the trunk', line: 'Remember what’s packed', how: 'Repeat everything in the trunk in the right order, then add one more. It gets silly fast.', color: '#8A5E3B', deep: '#5F3D23', on: '#FFFFFF', biome: 'plains', kind: 'party', modes: ['solo', 'pass'] },
   { id: 'cows', name: 'My cows', line: 'Count cows on your side', how: 'Count the cows on your side of the road.', color: '#5E9E3F', deep: '#3E7227', on: '#FFFFFF', biome: 'plains', kind: 'lookout', modes: [] },
+  { id: 'slowlane', name: 'Slow lane', line: 'No score, just good talk', how: 'One question at a time for the people in the car. Nobody wins and nobody is in a hurry.', color: '#31507A', deep: '#1E3452', on: '#FFFFFF', biome: 'forest', kind: 'lookout', modes: [] },
   { id: 'daily', name: 'Daily detour', line: 'Five questions, once a day', how: 'The same five questions for everyone today. It never uses fuel.', color: sign.orange, deep: sign.orangeDeep, on: '#1A1F1D', biome: 'desert', kind: 'round', modes: ['solo'] },
 ];
 
 /** How the games stand along the home road, and in the list of all games. */
 export const signposts: { title: string; ids: GameId[]; free?: boolean }[] = [
   { title: 'Quiz games', ids: ['trivia', 'truefalse', 'riddles', 'rather', 'ballpark'] },
-  { title: 'Party games', ids: ['visor', 'overheat', 'trunk'] },
+  { title: 'Party games', ids: ['visor', 'overheat', 'trunk', 'slowlane'] },
   { title: 'Out the window', ids: ['plates', 'bingo', 'alphabet', 'cows'], free: true },
   { title: 'Puzzles', ids: ['marquee', 'shapes', 'signs'] },
 ];
 
-const lookouts = { plates: 'Plates', bingo: 'Bingo', alphabet: 'Alphabet', cows: 'Cows' } as const;
+const lookouts = { plates: 'Plates', bingo: 'Bingo', alphabet: 'Alphabet', cows: 'Cows', slowlane: 'SlowLane' } as const;
 /** Lookout games open straight away. The rest are set up first. */
 export const openGame = (id: GameId, go: (name: string, params?: object) => void) => go(id in lookouts ? lookouts[id as 'plates'] : 'Setup', { game: id });
 

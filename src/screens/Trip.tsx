@@ -4,7 +4,7 @@ import { TextInput, View } from 'react-native';
 import Animated, { Easing, FadeInDown, useAnimatedStyle, useSharedValue, withDelay, withTiming, ZoomIn } from 'react-native-reanimated';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { Backdrop } from '../art/Backdrop';
-import { PostcardArt, PostcardBack } from '../art/Postcard';
+import { PostcardArt, PostcardBack, Said } from '../art/Postcard';
 import { plateFor, Vehicle } from '../art/Vehicle';
 import { scenes, tripDay } from '../content/trip';
 import { back, go, home, type Routes } from '../nav';
@@ -19,6 +19,7 @@ import { Icon } from '../ui/Icon';
 import { Press } from '../ui/Press';
 import { Screen } from '../ui/Screen';
 import { Txt } from '../ui/Txt';
+import { WriteDown } from '../ui/WriteDown';
 import { Leave } from './round/Leave';
 
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
@@ -94,6 +95,8 @@ function Underway() {
   const units = useApp((s) => s.settings.units);
   const riders = useRiders();
   const [asking, setAsking] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const quotes = trip.quotes ?? [];
   const width = (col.width as number) - 32;
   const day = tripDay(trip.startedAt);
   const top = riders[0].miles;
@@ -121,12 +124,24 @@ function Underway() {
           <Count n={trip.rounds} label={trip.rounds === 1 ? 'round played' : 'rounds played'} />
           <Count n={spots} label={spots === 1 ? 'thing spotted' : 'things spotted'} />
         </View>
+        <View style={{ backgroundColor: ui.card, borderRadius: 18, padding: 16, gap: 12 }}>
+          <Txt v="heading" size={18}>Overheard in the car</Txt>
+          {quotes.length === 0 && <Txt v="body" size={16} soft style={{ marginTop: -6 }}>Somebody will say something you never want to forget. Write it down here and it goes on the back of your postcard.</Txt>}
+          {quotes.map((q) => (
+            <View key={q.at} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ flex: 1 }}><Said text={q.text} by={q.by} /></View>
+              <Press onPress={() => useApp.getState().dropQuote(q.at)} accessibilityLabel={`Remove what ${q.by} said`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={18} color={ui.faint} /></Press>
+            </View>
+          ))}
+          <Button small tone="white" label="Write something down" onPress={() => setWriting(true)} />
+        </View>
         <View style={{ backgroundColor: ui.card, borderRadius: 18, padding: 16, gap: 6 }}>
           <Txt v="heading" size={18}>What counts</Txt>
           <Txt v="body" size={16} soft>{`Every mile you win in any game. A new plate is worth ${PLATE_MILES} miles and a letter in A to Z is worth ${LETTER_MILES}, for whoever saw it first.`}</Txt>
         </View>
         <Button tone="white" label="Play something" icon="play" onPress={home} />
       </Screen>
+      {writing && <WriteDown onClose={() => setWriting(false)} />}
       {asking && <Leave title={`Are you at ${trip.to}?`} body="This ends the trip, hands out the awards and prints your postcard." leave="We’re here" onStay={() => setAsking(false)} onLeave={arrive} />}
     </View>
   );

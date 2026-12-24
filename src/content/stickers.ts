@@ -1,7 +1,7 @@
 import type { Stats } from '../state/store';
 import { games } from './games';
 import { regions } from './regions.data';
-import { ROUTE_TOTAL } from './route';
+import { ROUTE_TOTAL, souvenirsAt } from './route';
 
 /** Achievements are bumper stickers. Each has a rule that reads only saved totals. */
 type Earned = {
@@ -10,7 +10,10 @@ type Earned = {
   crew: unknown[];
   plates: Record<string, unknown>;
   daily: { best: number };
-  postcards: unknown[];
+  postcards: { quotes?: unknown[] }[];
+  trip: { quotes?: unknown[] } | null;
+  slow: number;
+  waves: number;
 };
 
 export const stickers = [
@@ -38,6 +41,10 @@ export const stickers = [
   { id: 'cows', name: 'Cattle baron', how: 'Get a side to 100 in My cows', test: (s: Earned) => s.stats.cowWins >= 1 },
   { id: 'tour', name: 'Full tour', how: 'Play every quiz, puzzle and party game', test: (s: Earned) => games.every((g) => g.kind === 'lookout' || g.id === 'daily' || (s.stats.byGame[g.id] ?? 0) > 0) },
   { id: 'trip', name: 'We made it', how: 'Finish a trip', test: (s: Earned) => s.postcards.length >= 1 },
+  { id: 'quotes', name: 'Write that down', how: 'Keep 3 things people said on a trip', test: (s: Earned) => [s.trip, ...s.postcards].some((t) => (t?.quotes?.length ?? 0) >= 3) },
+  { id: 'slow', name: 'Good company', how: 'Talk through 10 questions in the Slow lane', test: (s: Earned) => s.slow >= 10 },
+  { id: 'shelf', name: 'Pack rat', how: 'Bring home 8 souvenirs', test: (s: Earned) => souvenirsAt(s.miles).length >= 8 },
+  { id: 'wave', name: 'Friendly wave', how: 'Say hi to an animal by the road on 5 days', test: (s: Earned) => s.waves >= 5 },
 ] as const;
 
 export type StickerId = (typeof stickers)[number]['id'];

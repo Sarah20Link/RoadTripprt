@@ -3,11 +3,12 @@ import { View } from 'react-native';
 import Animated, { Easing, FadeIn, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { Souvenir } from '../art/Souvenir';
 import { StickerArt } from '../art/Sticker';
-import { plateFor, Vehicle } from '../art/Vehicle';
+import { headOf, plateFor, Vehicle } from '../art/Vehicle';
 import { gameById } from '../content/games';
 import { regions } from '../content/regions.data';
-import { route, ROUTE_TOTAL, whereOnRoute } from '../content/route';
+import { route, ROUTE_TOTAL, souvenirsAt, townOf, whereOnRoute, type Stop } from '../content/route';
 import { stickers, type StickerId } from '../content/stickers';
 import type { Postcard } from '../content/trip';
 import { PostcardArt } from '../art/Postcard';
@@ -15,13 +16,16 @@ import { go } from '../nav';
 import { formatMiles, fuelLeft, useApp, type HistoryItem } from '../state/store';
 import { paintById, sign } from '../theme/colors';
 import { useTheme } from '../theme/ThemeProvider';
+import { Bubble } from '../ui/Bubble';
 import { Button, RoundButton } from '../ui/Button';
 import { FuelGauge } from '../ui/FuelGauge';
 import { HeroPage } from '../ui/HeroPage';
+import { Hop } from '../ui/Hop';
 import { Icon } from '../ui/Icon';
 import { Odometer } from '../ui/Odometer';
 import { Press } from '../ui/Press';
 import { TAB_H } from '../ui/TabBar';
+import { useTalk } from '../ui/talk';
 import { Txt } from '../ui/Txt';
 import { ShopWall, shopSize } from './EditRide';
 
@@ -42,6 +46,8 @@ export function Garage() {
   const postcards = useApp((s) => s.postcards);
   const daily = useApp((s) => s.daily);
   const [open, setOpen] = useState<StickerId | null>(null);
+  const [town, setTown] = useState<Stop | null>(null);
+  const talk = useTalk();
   const heroH = insets.top + 300 * unit;
   const won = Object.keys(got).length;
 
@@ -55,14 +61,15 @@ export function Garage() {
           return (
             <>
               <ShopWall width={w} height={h} unit={shop.unit} floor={shop.floor} dark={ui.dark} />
-              <Press onPress={() => go('EditRide', { id: 'me' })} accessibilityLabel="Change your ride" style={{ position: 'absolute', top: h - shop.car - 210 * shop.unit, alignSelf: 'center' }}>
-                <Vehicle ride={me.ride} paint={me.paint} top={me.top} size={210 * shop.unit} plate={plateFor(me.name)} alive />
+              <Press sound={null} scaleTo={0.98} onPress={() => talk.poke(me)} accessibilityLabel={`${me.name || 'Your car'}. Say hello`} style={{ position: 'absolute', top: h - shop.car - 210 * shop.unit, alignSelf: 'center' }}>
+                <Hop times={talk.hops.me ?? 0} height={18 * shop.unit}><Vehicle ride={me.ride} paint={me.paint} top={me.top} size={210 * shop.unit} plate={plateFor(me.name)} alive /></Hop>
               </Press>
               <View style={{ position: 'absolute', top: insets.top + 12, left: 18, right: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Txt v="hero" px={34 * unit} c="#FFF" style={{ flex: 1, top: 2 }} numberOfLines={1} accessibilityRole="header">{me.name || 'Your garage'}</Txt>
             <RoundButton icon="edit" label="Change your ride" onPress={() => go('EditRide', { id: 'me' })} />
             <RoundButton icon="gear" label="Settings" onPress={() => go('Settings')} />
               </View>
+              {talk.said && <View pointerEvents="none" style={{ position: 'absolute', top: 0, height: h, left: 0, right: 0, justifyContent: 'flex-end', paddingBottom: shop.car + Math.min(0.89, headOf(me.ride, me.top)) * 210 * shop.unit, alignItems: 'center' }}><Bubble text={talk.said.line} px={16.5 * Math.max(1, shop.unit * 0.94)} style={{ maxWidth: 290 * shop.unit }} /></View>}
             </>
           );
         }}
@@ -70,6 +77,11 @@ export function Garage() {
 
         <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 26 }}>
           <Route66 miles={miles} units={units} width={width - 32} />
+
+          <View style={{ gap: 12 }}>
+            <Title text="Souvenirs" note={`${souvenirsAt(miles).length} of ${route.length}`} />
+            <Shelves miles={miles} units={units} width={width - 32} onOpen={setTown} />
+          </View>
 
           {!account && (
             <View style={{ backgroundColor: sign.blueDeep, borderRadius: 18, paddingBottom: 5 }}>
@@ -127,6 +139,7 @@ export function Garage() {
         </View>
       </HeroPage>
       {open && <StickerSheet id={open} when={got[open]} onClose={() => setOpen(null)} />}
+      {town && <SouvenirSheet stop={town} miles={miles} units={units} onClose={() => setTown(null)} />}
     </View>
   );
 }
@@ -265,20 +278,78 @@ function Tailgate({ got, width, paint, onOpen }: { got: Partial<Record<StickerId
   );
 }
 
-function StickerSheet({ id, when, onClose }: { id: StickerId; when?: number; onClose: () => void }) {
+/** A closer look at one thing: a sticker, or something from the shelf. */
+function Sheet({ art, title, body, note, onClose }: { art: React.ReactNode; title: string; body: string; note: string; onClose: () => void }) {
   const insets = useSafeAreaInsets();
-  const { ui, unit, full } = useTheme();
-  const s = stickers.find((x) => x.id === id)!;
+  const { ui, full } = useTheme();
   return (
     <Animated.View entering={FadeIn.duration(160)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(14,20,18,0.66)', justifyContent: 'flex-end' }}>
       <Press sound={null} scaleTo={1} onPress={onClose} accessibilityLabel="Close" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
       <Animated.View entering={SlideInDown.duration(300).easing(Easing.bezier(0.22, 1, 0.36, 1))} accessibilityViewIsModal style={{ width: Math.min(full, 520), alignSelf: 'center', backgroundColor: ui.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 22, paddingBottom: TAB_H + insets.bottom + 22, alignItems: 'center', gap: 6 }}>
-        <StickerArt id={id} size={170 * unit} locked={!when} />
-        <Txt v="title" center style={{ marginTop: 10 }}>{s.name}</Txt>
-        <Txt v="body" soft center>{s.how}</Txt>
-        <Txt v="small" soft center>{when ? `Earned ${new Date(when).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}` : 'Not earned yet'}</Txt>
+        {art}
+        <Txt v="title" center style={{ marginTop: 10 }}>{title}</Txt>
+        <Txt v="body" soft center>{body}</Txt>
+        <Txt v="small" soft center>{note}</Txt>
         <Button label="Close" tone="white" onPress={onClose} style={{ alignSelf: 'stretch', marginTop: 14 }} />
       </Animated.View>
     </Animated.View>
+  );
+}
+
+function StickerSheet({ id, when, onClose }: { id: StickerId; when?: number; onClose: () => void }) {
+  const { unit } = useTheme();
+  const s = stickers.find((x) => x.id === id)!;
+  return <Sheet art={<StickerArt id={id} size={170 * unit} locked={!when} />} title={s.name} body={s.how} note={when ? `Earned ${new Date(when).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}` : 'Not earned yet'} onClose={onClose} />;
+}
+
+function SouvenirSheet({ stop, miles, units, onClose }: { stop: Stop; miles: number; units: 'mi' | 'km'; onClose: () => void }) {
+  const { unit } = useTheme();
+  const got = stop.at <= miles;
+  return got ? (
+    <Sheet art={<Souvenir id={stop.id} size={150 * unit} />} title={stop.gift} body={stop.story} note={stop.name} onClose={onClose} />
+  ) : (
+    <Sheet art={<Waiting size={120 * unit} />} title={stop.name} body="There’s something waiting for you here, and a story to go with it." note={`${formatMiles(stop.at - miles, units)} to go`} onClose={onClose} />
+  );
+}
+
+const Waiting = ({ size }: { size: number }) => {
+  const { ui } = useTheme();
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 2.5, borderStyle: 'dashed', borderColor: ui.faint, alignItems: 'center', justifyContent: 'center' }}>
+      <Txt v="title" px={size * 0.42} soft style={{ top: size * 0.03 }}>?</Txt>
+    </View>
+  );
+};
+
+/** One thing from every town your miles have taken you to, on shelves in the garage. */
+function Shelves({ miles, units, width, onOpen }: { miles: number; units: 'mi' | 'km'; width: number; onOpen: (s: Stop) => void }) {
+  const { ui, tablet } = useTheme();
+  const each = tablet ? 8 : 4;
+  const cell = (width - 20) / each;
+  const size = Math.min(72, cell * 0.8);
+  // Empty shelves show only the next row, so a new garage looks like a start and not like a list of chores.
+  const got = souvenirsAt(miles).length;
+  const show = Math.min(route.length, Math.ceil((got + 1) / each) * each);
+  return (
+    <View style={{ backgroundColor: ui.card, borderRadius: 20, padding: 10, paddingBottom: 14, gap: 12 }}>
+      {Array.from({ length: show / each }, (_, r) => (
+        <View key={r}>
+          <View style={{ flexDirection: 'row' }}>
+            {route.slice(r * each, (r + 1) * each).map((s) => {
+              const on = s.at <= miles;
+              return (
+                <Press key={s.id} onPress={() => onOpen(s)} accessibilityLabel={on ? `${s.gift}, from ${s.name}` : `${s.name}, at ${formatMiles(s.at, units)}`} style={{ width: cell, height: size + 10, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: on ? 0 : 7 }}>
+                  {on ? <Souvenir id={s.id} size={size} /> : <Waiting size={size * 0.7} />}
+                </Press>
+              );
+            })}
+          </View>
+          <View style={{ height: 9, borderRadius: 3, backgroundColor: '#B98149', borderBottomWidth: 3, borderColor: '#8A5C30' }} />
+          <View style={{ flexDirection: 'row', paddingTop: 5 }}>
+            {route.slice(r * each, (r + 1) * each).map((s) => <Txt key={s.id} v="tiny" px={Math.max(11.5, Math.min(13.5, cell / 7))} soft center numberOfLines={1} style={{ width: cell }}>{s.at <= miles ? townOf(s) : formatMiles(s.at, units)}</Txt>)}
+          </View>
+        </View>
+      ))}
+    </View>
   );
 }

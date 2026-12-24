@@ -181,6 +181,17 @@ const faces: Record<GameId, React.ReactElement> = {
       <Path d="M91 52 V74" stroke={K} strokeWidth={4} strokeLinecap="round" /><Circle cx={91} cy={77} r={4.600} fill={K} />
     </G>
   ),
+  slowlane: (
+    <G>
+      <Rect x={5} y={14} width={110} height={92} rx={13} fill="#31507A" />
+      <Rect x={10} y={19} width={100} height={82} rx={9} fill="none" stroke="#FFF" strokeWidth={3} />
+      <Path d="M92 30 A11 11 0 1 0 99 46 A9.500 9.500 0 0 1 92 30 Z" fill="#FFE27A" />
+      <Path d="M36 84 Q34 74 42 73 H50 V84 Z M68 84 V73 H78 Q84 76 82 84 Z" fill="#8DB368" />
+      <Path d="M34 70 Q20 66 19 55 Q20 44 30 46 Q39 48 39 64 Z" fill="#8DB368" /><Circle cx={28} cy={54} r={2.800} fill={K} /><Path d="M21 60 Q25 64 30 62" stroke={K} strokeWidth={2} strokeLinecap="round" fill="none" />
+      <Path d="M31 74 Q34 40 62 40 Q90 42 91 74 Z" fill="#D9A441" /><Path d="M45 69 L51 54 H70 L77 69 Z M55 49 L62 44 L69 49 Z" fill="#7A5230" /><Path d="M28 73 H93 Q93 80 86 80 H35 Q28 80 28 73 Z" fill="#7A5230" />
+      <Path d="M24 92 H96" stroke="#FFC91F" strokeWidth={4} strokeDasharray="14 9" />
+    </G>
+  ),
   cows: (
     <G>
       <Rect x={5} y={14} width={110} height={92} rx={13} fill="#5E9E3F" />

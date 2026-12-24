@@ -29,6 +29,7 @@ import { Leave } from './round/Leave';
 import { RatherBoard } from './round/Rather';
 import { Results, type Tally } from './round/Results';
 import { kindGame } from './round/Round';
+import { lineFor, voices } from '../content/voices';
 import { Verdict } from './round/Verdict';
 
 /** One seat per app launch. The saved player is always called "me", which would clash across phones. */
@@ -260,7 +261,8 @@ function Ask({ state, isHost, onAnswer, onNext, onLeave }: { state: RoomState; i
   const live = picked === null && !revealed;
   const mood: Mood = ok === null ? 'idle' : ok ? 'happy' : 'sad';
   const ranked = [...state.players].sort((a, b) => b.miles - a.miles);
-  const title = card.kind === 'rather' ? ratherSplit(state) : closest.length ? `${closest.includes(seatId) ? 'You' : (state.players.find((p) => p.id === closest[0])?.name ?? 'Someone')} got closest` : mine === null ? 'Out of time' : ok ? 'Green light' : 'Missed that exit';
+  const voice = voices[me?.ride ?? 'camper'] ?? voices.camper;
+  const title = card.kind === 'rather' ? ratherSplit(state) : closest.length ? `${closest.includes(seatId) ? 'You' : (state.players.find((p) => p.id === closest[0])?.name ?? 'Someone')} got closest` : mine === null ? 'Out of time' : lineFor(ok ? voice.right : voice.wrong, state.seed + state.i);
 
   return (
     <View style={{ flex: 1 }}>

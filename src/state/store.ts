@@ -5,7 +5,7 @@ import type { TopperId } from '../art/Topper';
 import type { RideId } from '../art/Vehicle';
 import type { GameId, PlayMode } from '../content/games';
 import { freshCard } from '../content/bingo';
-import { awardsFor, emptyTrip, type Postcard, type Trip } from '../content/trip';
+import { awardsFor, emptyTrip, QUOTE_MAX, type Postcard, type Trip } from '../content/trip';
 import { earnedStickers, type StickerId } from '../content/stickers';
 import type { PaintId } from '../theme/colors';
 import type { Biome } from '../theme/time';
@@ -50,8 +50,9 @@ type Finished = {
 export const PLATE_MILES = 5;
 export const LETTER_MILES = 2;
 export const HERD = 100;
+export const WAVE_MILES = 2;
 
-type Data = {
+export type Data = {
   onboarded: boolean;
   /** Has seen, or skipped, the tour of the home road. */
   toured: boolean;
@@ -74,6 +75,13 @@ type Data = {
   daily: { last: string; streak: number; best: number; days: string[]; right: number };
   trip: Trip | null;
   postcards: Postcard[];
+  /** Miles already celebrated, so every town on Route 66 gets one welcome. */
+  arrived: number;
+  /** How many Slow lane questions have come up. */
+  slow: number;
+  /** The day you last said hi to the animal by the road, and how often you have. */
+  waved: string;
+  waves: number;
   seen: string[];
   history: HistoryItem[];
   settings: { light: 'auto' | 'day' | 'dusk' | 'night'; sound: boolean; haptics: boolean; readAloud: boolean; units: 'mi' | 'km' };
@@ -97,6 +105,10 @@ type Actions = {
   startTrip: (to: string, biome: Biome) => void;
   finishTrip: () => Postcard | null;
   dropPostcard: (id: string) => void;
+  addQuote: (text: string, by: string) => StickerId[];
+  dropQuote: (at: number) => void;
+  nextSlow: () => StickerId[];
+  wave: () => StickerId[];
   markPlate: (code: string, by: string | null) => StickerId[];
   markBingo: (i: number) => { line: boolean; stickers: StickerId[] };
   newBingo: () => void;
@@ -141,6 +153,10 @@ const start = (): Data => ({
   daily: { last: '', streak: 0, best: 0, days: [], right: 0 },
   trip: null,
   postcards: [],
+  arrived: 0,
+  slow: 0,
+  waved: '',
+  waves: 0,
   seen: [],
   history: [],
   settings: { light: 'auto', sound: true, haptics: true, readAloud: false, units: 'mi' },
@@ -318,10 +334,30 @@ export const useApp = create<Data & Actions>()(
           const { trip, postcards, me, crew, riding } = get();
           if (!trip) return null;
           const riders = everyone({ me, crew }).filter((p) => p.id === 'me' || riding.includes(p.id) || (trip.miles[p.id] ?? 0) > 0);
-          const card: Postcard = { id: trip.id, to: trip.to, biome: trip.biome, startedAt: trip.startedAt, endedAt: Date.now(), rounds: trip.rounds, riders: awardsFor(trip, riders) };
+          const card: Postcard = { id: trip.id, to: trip.to, biome: trip.biome, startedAt: trip.startedAt, endedAt: Date.now(), rounds: trip.rounds, riders: awardsFor(trip, riders), quotes: trip.quotes };
           set({ trip: null, postcards: [card, ...postcards].slice(0, 40) });
           award();
           return card;
+        },
+        addQuote: (text, by) => {
+          const { trip } = get();
+          const clean = text.trim().slice(0, QUOTE_MAX);
+          if (!trip || !clean) return [];
+          set({ trip: { ...trip, quotes: [...(trip.quotes ?? []), { text: clean, by, at: Date.now() }] } });
+          return award();
+        },
+        dropQuote: (at) => {
+          const { trip } = get();
+          if (trip) set({ trip: { ...trip, quotes: trip.quotes?.filter((q) => q.at !== at) } });
+        },
+        nextSlow: () => {
+          set({ slow: get().slow + 1 });
+          return award();
+        },
+        wave: () => {
+          if (get().waved === today()) return [];
+          set({ waved: today(), waves: get().waves + 1, miles: get().miles + WAVE_MILES });
+          return award();
         },
         dropPostcard: (id) => set({ postcards: get().postcards.filter((p) => p.id !== id) }),
         reset: () => set(start()),

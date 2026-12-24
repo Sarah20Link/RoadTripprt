@@ -5,7 +5,7 @@ import { ScrollView, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeInDown, FadeInUp, FadeOut, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Convoy, RoadScene } from '../../art/RoadScene';
-import { plateFor, Vehicle, type Mood } from '../../art/Vehicle';
+import { headOf, plateFor, Vehicle, type Mood } from '../../art/Vehicle';
 import { gameById, type GameId } from '../../content/games';
 import { cardFor, deal, dealDaily, dealTurns, spoken, type Card } from '../../engine/cards';
 import { BULLSEYE, judge, milesFor, nearest, offBy } from '../../engine/scoring';
@@ -26,6 +26,9 @@ import { Leave } from './Leave';
 import { RatherBoard } from './Rather';
 import { Results, type Tally } from './Results';
 import { RoundTop } from './RoundTop';
+import { hash } from '../../engine/rng';
+import { lineFor, voices } from '../../content/voices';
+import { Bubble } from '../../ui/Bubble';
 import { Verdict } from './Verdict';
 
 export const kindGame: Record<Card['kind'], GameId> = { choice: 'trivia', tf: 'truefalse', riddle: 'riddles', word: 'marquee', shape: 'shapes', sign: 'signs', number: 'ballpark', rather: 'rather' };
@@ -219,6 +222,7 @@ export function Round({ route }: NativeStackScreenProps<Routes, 'Round'>) {
 
   if (phase === 'done') return <Results game={game} mode={mode} players={players} tally={tally} qids={qids} params={route.params} />;
 
+  const voice = voices[player.ride] ?? voices.camper;
   const nextLabel = i + 1 >= qids.length ? 'See the finish line' : turns && players.length > 1 ? `Next up, ${players[(i + 1) % players.length].name}` : 'Next question';
   const revealed = phase === 'reveal';
   const nightish = card.kind === 'riddle' ? (light === 'day' || light === 'dawn' ? 'dusk' : light) : card.kind === 'word' && light === 'day' ? 'dusk' : light;
@@ -237,6 +241,11 @@ export function Round({ route }: NativeStackScreenProps<Routes, 'Round'>) {
         <Convoy players={reader ? players : [player]} moods={moods} width={full} height={height} horizon={horizon} unit={unit} pose={phase === 'handoff' ? 'front' : revealed || reader ? 'ahead' : 'road'} steer={card.kind === 'tf' ? steer : undefined} />
       )}
       <View style={{ ...col, flex: 1, paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: Math.max(insets.bottom, 14) }}>
+        {phase === 'handoff' && (
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: (height - horizon) * 0.38 + (headOf(player.ride, player.top) * 250 - 10) * unit, alignItems: 'center' }}>
+            <Bubble text={lineFor(voice.ready, seed + i + hash(player.id))} px={18 * unit} style={{ maxWidth: 300 * unit }} />
+          </View>
+        )}
         <RoundTop at={i} of={qids.length} player={player} onClose={() => setLeaving(true)} onSpeak={phase === 'handoff' ? undefined : () => say(spoken(card))} />
 
         {phase === 'handoff' ? (
@@ -258,7 +267,7 @@ export function Round({ route }: NativeStackScreenProps<Routes, 'Round'>) {
                   {card.kind === 'choice' ? <Overhead text={card.q} color={sign.blue} edge={sign.blueDeep} /> : card.kind === 'sign' ? <SignPost id={card.sign} unit={unit * (revealed ? 0.8 : 1) * (height < 700 ? 0.78 : 1)} /> : <ShapeSign code={card.code} unit={unit * (revealed ? 0.72 : 1)} />}
                   <Exits options={card.options} correct={card.correct} picked={picked} revealed={revealed} onPick={reader ? undefined : choose} />
                 </ScrollView>
-                {revealed && !reader && outcome && <Verdict ok={outcome.ok} miles={outcome.miles} streak={outcome.streak} fact={'fact' in card ? card.fact : undefined} next={nextLabel} onNext={advance} />}
+                {revealed && !reader && outcome && <Verdict ok={outcome.ok} title={lineFor(outcome.ok ? voice.right : voice.wrong, seed + i)} miles={outcome.miles} streak={outcome.streak} fact={'fact' in card ? card.fact : undefined} next={nextLabel} onNext={advance} />}
               </View>
             )}
 
@@ -447,7 +456,7 @@ export function Handoff({ player, driving, miles, lastLap, line, ready, onReady 
         <Txt v="body" c="#4E5753" center>{line ?? (driving ? `Keep the ${device}. Read the question out loud and tap the answer for them.` : miles > 0 ? `${miles} miles so far` : 'First question coming up')}</Txt>
         {lastLap && <Txt v="label" c={sign.redDeep} center>Last lap. This one pays double.</Txt>}
       </Animated.View>
-      <Button label={ready ?? (driving ? 'Ready to read' : `I’m ${player.name}`)} sound="honk" onPress={onReady} />
+      <Button label={ready ?? (driving ? 'Ready to read' : `I’m ${player.name}`)} sound={player.ride} onPress={onReady} />
     </View>
   );
 }

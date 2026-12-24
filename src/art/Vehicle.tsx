@@ -327,6 +327,9 @@ const bodies: Record<RideId, (p: BodyProps) => React.ReactElement> = {
 
 /** Where the roof is, for tying things to it. */
 const roofs: Record<RideId, number> = { camper: 9, bug: 21, pickup: 17, bus: 7, rig: 5, scooter: 9, cone: 19, racer: 34 };
+
+/** How tall a ride is, as a share of its own picture, so a speech bubble can sit right on top of it. */
+export const headOf = (ride: RideId, top?: string) => (ride === 'cone' ? 0.97 : 1 - (roofs[ride] ?? 9) / 120) + (top ? 0.16 : 0);
 /** Room above the car for whatever is on the roof. */
 const HEAD = 14;
 

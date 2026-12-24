@@ -29,6 +29,7 @@ import { Room } from './screens/Room';
 import { Round } from './screens/round/Round';
 import { Settings } from './screens/Settings';
 import { Setup } from './screens/Setup';
+import { SlowLane } from './screens/SlowLane';
 import { SignUp } from './screens/SignUp';
 import { Toll } from './screens/Toll';
 import { PostcardScreen, Trip } from './screens/Trip';
@@ -92,6 +93,7 @@ export default function App() {
                   <Stack.Screen name="Overheat" component={Overheat} />
                   <Stack.Screen name="Trunk" component={Trunk} />
                   <Stack.Screen name="Cows" component={Cows} />
+                  <Stack.Screen name="SlowLane" component={SlowLane} />
                   <Stack.Screen name="Trip" component={Trip} />
                   <Stack.Screen name="Postcard" component={PostcardScreen} />
                 </Stack.Navigator>

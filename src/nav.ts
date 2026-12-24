@@ -20,6 +20,7 @@ export type Routes = {
   Overheat: Party;
   Trunk: Party;
   Cows: undefined;
+  SlowLane: undefined;
   Trip: undefined;
   Postcard: { id: string; fresh?: boolean };
 };

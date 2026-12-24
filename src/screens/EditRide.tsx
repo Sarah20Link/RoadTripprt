@@ -5,12 +5,14 @@ import Animated, { Easing, SlideInLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Ellipse, G, Path, Rect } from 'react-native-svg';
 import { isTopper, Topper, toppers, type TopperId } from '../art/Topper';
-import { plateFor, rides, Vehicle, type RideId } from '../art/Vehicle';
+import { headOf, plateFor, rides, Vehicle, type RideId } from '../art/Vehicle';
 import { back, type Routes } from '../nav';
 import { useApp } from '../state/store';
+import { voices } from '../content/voices';
 import { paints, type PaintId } from '../theme/colors';
 import { useTheme } from '../theme/ThemeProvider';
 import { face } from '../theme/type';
+import { Bubble } from '../ui/Bubble';
 import { Button, RoundButton } from '../ui/Button';
 import { HeroPage } from '../ui/HeroPage';
 import { Icon } from '../ui/Icon';
@@ -58,7 +60,7 @@ export function EditRide({ route }: NativeStackScreenProps<Routes, 'EditRide'>) 
         title={id === 'me' ? 'Your ride' : isNew ? 'New friend' : 'Change ride'}
         turnLabel={id === 'me' ? 'Questions on your turn' : 'Questions on their turn'}
         nameLabel={isNew && id !== 'me' ? 'What’s their name?' : 'Name'}
-        footer={<Button label={isNew ? 'Add to crew' : 'Save'} disabled={!name.trim()} onPress={save} sound="honk" />}
+        footer={<Button label={isNew ? 'Add to crew' : 'Save'} disabled={!name.trim()} onPress={save} sound={ride} />}
         onBack={back}
         right={!isNew && id !== 'me' ? <RoundButton icon="trash" label={`Remove ${name}`} onPress={() => setRemoving(true)} /> : undefined}
       />
@@ -105,6 +107,8 @@ export function PaintShop({ name, ride, paint, top, onTop, kid, onKid, onName, o
             <Animated.View key={ride} entering={SlideInLeft.duration(420).easing(Easing.bezier(0.22, 1, 0.36, 1))} style={{ position: 'absolute', bottom: shop.car, alignSelf: 'center' }}>
               <Vehicle ride={ride} paint={paint} top={top} size={210 * shop.unit} plate={plateFor(name)} alive />
             </Animated.View>
+            {/* Not over whatever is on the roof, because that is what you are here to look at. */}
+            {!top && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: shop.car + Math.min(0.89, headOf(ride)) * 210 * shop.unit, alignItems: 'center' }}><Bubble text={voices[ride].pick} px={16 * Math.max(1, shop.unit * 0.94)} style={{ maxWidth: 300 * shop.unit }} /></View>}
           </>
         );
       }}
@@ -147,7 +151,7 @@ export function PaintShop({ name, ride, paint, top, onTop, kid, onKid, onName, o
             <Txt v="heading" size={18}>Ride</Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {rides.map((r) => (
-                <Press key={r.id} sound="roll" onPress={() => onRide(r.id)} accessibilityRole="radio" accessibilityState={{ checked: ride === r.id }} accessibilityLabel={r.name} style={{ width: cell, alignItems: 'center', borderRadius: 16, paddingTop: 5, paddingBottom: 7, backgroundColor: ui.card, borderWidth: 3, borderColor: ride === r.id ? ui.ink : 'transparent' }}>
+                <Press key={r.id} sound={r.id} onPress={() => onRide(r.id)} accessibilityRole="radio" accessibilityState={{ checked: ride === r.id }} accessibilityLabel={r.name} style={{ width: cell, alignItems: 'center', borderRadius: 16, paddingTop: 5, paddingBottom: 7, backgroundColor: ui.card, borderWidth: 3, borderColor: ride === r.id ? ui.ink : 'transparent' }}>
                   <Vehicle ride={r.id} paint={paint} size={64 * unit} plate=" " shadow={false} />
                   <Txt v="tiny" size={12.5} soft numberOfLines={1}>{r.name}</Txt>
                 </Press>
