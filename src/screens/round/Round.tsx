@@ -123,7 +123,7 @@ export function Round({ route }: NativeStackScreenProps<Routes, 'Round'>) {
     setPhase('reveal');
     if (ok) setBoost((n) => n + 1);
     hush();
-    play(ok ? 'right' : 'wrong');
+    play(ok ? 'right' : 'wrong', streakShown);
     buzz(ok ? 'success' : 'error');
   };
 
@@ -161,7 +161,7 @@ export function Round({ route }: NativeStackScreenProps<Routes, 'Round'>) {
     setPhase('reveal');
     if (good) setBoost((n) => n + 1);
     hush();
-    setTimeout(() => play(good ? 'right' : 'wrong'), 700);
+    setTimeout(() => play(good ? 'right' : 'wrong', next.streak[front[0].id]), 700);
     buzz(good ? 'success' : 'error');
   };
 

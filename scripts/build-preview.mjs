@@ -1,5 +1,6 @@
 // Turns the web export into a small folder that runs from any address, for the shareable preview.
 //   npx expo export --platform web --output-dir /tmp/web && node scripts/build-preview.mjs /tmp/web dist-preview
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -16,9 +17,24 @@ let files = 0;
 // The export asks for "/assets/...", which only works at the root of a site, and a sandboxed page may not
 // fetch fonts at all. Fonts and sounds go inside the script instead.
 const MIME = { ttf: 'font/ttf', wav: 'audio/wav' };
+// The app keeps its sounds uncompressed. For a page that loads over a phone connection the longer ones are squeezed, if ffmpeg is here to do it.
+const squeeze = (file, wav) => {
+  if (!file.endsWith('.wav') || wav.length < 60_000) return null;
+  const small = join(to, 'sound.m4a');
+  try {
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', file, '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', small]);
+    return readFileSync(small);
+  } catch {
+    return null;
+  } finally {
+    rmSync(small, { force: true });
+  }
+};
 const js = readFileSync(join(jsDir, bundles[0]), 'utf8').replace(/"\/(assets\/[^"\n]+\.[0-9a-f]{32}\.(ttf|wav))"/g, (_, path, ext) => {
   files++;
-  return JSON.stringify(`data:${MIME[ext]};base64,${readFileSync(join(from, path)).toString('base64')}`);
+  const raw = readFileSync(join(from, path));
+  const small = squeeze(join(from, path), raw);
+  return JSON.stringify(`data:${small ? 'audio/mp4' : MIME[ext]};base64,${(small ?? raw).toString('base64')}`);
 });
 writeFileSync(join(to, 'app.js'), js);
 

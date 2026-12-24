@@ -1,5 +1,5 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { TextInput, View } from 'react-native';
 import Animated, { Easing, SlideInLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import { isTopper, Topper, toppers, type TopperId } from '../art/Topper';
 import { headOf, plateFor, rides, Vehicle, type RideId } from '../art/Vehicle';
 import { back, type Routes } from '../nav';
 import { useApp } from '../state/store';
+import { honkAndTalk, quiet } from '../services/feel';
 import { voices } from '../content/voices';
 import { paints, type PaintId } from '../theme/colors';
 import { useTheme } from '../theme/ThemeProvider';
@@ -94,6 +95,7 @@ export function PaintShop({ name, ride, paint, top, onTop, kid, onKid, onName, o
   const insets = useSafeAreaInsets();
   const { ui, unit, page, tablet, text } = useTheme();
   const heroH = insets.top + 296 * unit;
+  useEffect(() => quiet, []);
   const cell = (page - 32 - 24) / 4;
   return (
     <HeroPage
@@ -151,7 +153,7 @@ export function PaintShop({ name, ride, paint, top, onTop, kid, onKid, onName, o
             <Txt v="heading" size={18}>Ride</Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {rides.map((r) => (
-                <Press key={r.id} sound={r.id} onPress={() => onRide(r.id)} accessibilityRole="radio" accessibilityState={{ checked: ride === r.id }} accessibilityLabel={r.name} style={{ width: cell, alignItems: 'center', borderRadius: 16, paddingTop: 5, paddingBottom: 7, backgroundColor: ui.card, borderWidth: 3, borderColor: ride === r.id ? ui.ink : 'transparent' }}>
+                <Press key={r.id} sound={null} onPress={() => { onRide(r.id); honkAndTalk(r.id, voices[r.id].pick); }} accessibilityRole="radio" accessibilityState={{ checked: ride === r.id }} accessibilityLabel={r.name} style={{ width: cell, alignItems: 'center', borderRadius: 16, paddingTop: 5, paddingBottom: 7, backgroundColor: ui.card, borderWidth: 3, borderColor: ride === r.id ? ui.ink : 'transparent' }}>
                   <Vehicle ride={r.id} paint={paint} size={64 * unit} plate=" " shadow={false} />
                   <Txt v="tiny" size={12.5} soft numberOfLines={1}>{r.name}</Txt>
                 </Press>

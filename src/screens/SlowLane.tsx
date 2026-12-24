@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { Easing, FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,7 +8,7 @@ import { slow } from '../content/slow';
 import { whereOnRoute } from '../content/route';
 import { stickers } from '../content/stickers';
 import { back } from '../nav';
-import { play } from '../services/feel';
+import { play, quiet, talk } from '../services/feel';
 import { useApp } from '../state/store';
 import { sign } from '../theme/colors';
 import { useTheme } from '../theme/ThemeProvider';
@@ -40,10 +40,14 @@ export function SlowLane() {
   const asking = first ?? me;
   const horizon = height * 0.5;
 
+  useEffect(() => quiet, []);
   const next = () => {
     const [first] = useApp.getState().nextSlow();
     setWon(first ? (stickers.find((s) => s.id === first)?.name ?? null) : null);
     if (first) play('sticker');
+    // Whoever goes first this time asks the question.
+    const n = (at + 1) % (people.length + 1);
+    talk((people.length > 1 && people[n] ? people[n] : me).ride, slow[(at + 1) % slow.length], first ? 900 : 420);
     setBoost((n) => n + 1);
   };
 
